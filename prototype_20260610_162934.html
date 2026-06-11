@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>読解ブースト — 日语阅读增强原型</title>
+<style>
+/* ====== Reset & Base ====== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f6f5f4;
+  --surface: #ffffff;
+  --surface-hover: #f9f8f7;
+  --border: #e5e3e0;
+  --border-light: #f0eeec;
+  --text-primary: #2c2a27;
+  --text-secondary: #6b6762;
+  --text-tertiary: #9c9790;
+  --text-quaternary: #b8b3ab;
+  --accent: #4a6741;
+  --accent-light: #e8efe4;
+  --accent-dim: #c5d5be;
+  --grammar-n1: #d4a574;
+  --grammar-n1-bg: #fef8f2;
+  --grammar-n2: #7b9cb5;
+  --grammar-n2-bg: #f4f8fb;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 2px 8px rgba(0,0,0,0.06);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-serif-ja: 'Yu Mincho', 'Hiragino Mincho ProN', 'MS Mincho', 'Noto Serif JP', serif;
+  --font-sans-ja: 'Yu Gothic', 'Hiragino Kaku Gothic ProN', 'Meiryo', 'Noto Sans JP', sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text-primary);
+  line-height: 1.5;
+  min-height: 100vh;
+  user-select: none;
+}
+
+/* ====== App Shell ====== */
+.app-shell { display: flex; height: 100vh; overflow: hidden; }
+
+/* ====== Column Shared ====== */
+.column { display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0; }
+.column-header {
+  flex-shrink: 0; padding: 14px 18px;
+  border-bottom: 1px solid var(--border); background: var(--surface);
+}
+.column-header h2 {
+  font-size: 13px; font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase; letter-spacing: 0.04em;
+}
+.column-body { flex: 1; overflow-y: auto; padding: 12px; }
+
+/* ====== Left: Record Panel ====== */
+.column-left { width: 250px; background: var(--surface); border-right: 1px solid var(--border); }
+
+.record-list { list-style: none; }
+.record-item {
+  padding: 11px 13px; border-radius: var(--radius-sm);
+  cursor: pointer; border: 1px solid transparent;
+  transition: all 0.12s; margin-bottom: 3px; position: relative;
+}
+.record-item:hover { background: var(--surface-hover); border-color: var(--border-light); }
+.record-item.active { background: var(--accent-light); border-color: var(--accent-dim); }
+.record-item .record-preview {
+  font-size: 13px; color: var(--text-secondary); line-height: 1.4;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; font-family: var(--font-sans-ja);
+}
+.record-item .record-meta { font-size: 11px; color: var(--text-tertiary); margin-top: 3px; }
+.record-item .record-delete {
+  position: absolute; top: 6px; right: 8px;
+  width: 20px; height: 20px; border-radius: 50%;
+  border: none; background: transparent;
+  color: var(--text-tertiary); cursor: pointer;
+  font-size: 14px; line-height: 20px; text-align: center;
+  opacity: 0; transition: opacity 0.12s;
+}
+.record-item:hover .record-delete { opacity: 1; }
+.record-item .record-delete:hover { background: #f5e5e3; color: #c75a4a; }
+
+.btn-row { display: flex; gap: 6px; margin-top: 10px; }
+.btn {
+  font-size: 12px; padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface); color: var(--text-secondary);
+  cursor: pointer; transition: all 0.12s;
+  font-family: var(--font-sans); white-space: nowrap;
+}
+.btn:hover { background: var(--surface-hover); border-color: var(--text-tertiary); }
+.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn.primary:hover { opacity: 0.9; }
+.btn.danger { color: #c75a4a; font-size: 12px; }
+.btn.danger:hover { background: #fdf2f0; border-color: #e8bfb8; }
+
+.empty-state { text-align: center; padding: 30px 14px; color: var(--text-tertiary); font-size: 13px; line-height: 1.6; }
+
+.stats-bar {
+  padding: 8px 14px; font-size: 11px;
+  color: var(--text-tertiary); border-top: 1px solid var(--border-light);
+  display: flex; gap: 12px; flex-shrink: 0; background: var(--surface);
+}
+
+/* ====== Center: Input & Controls ====== */
+.column-center { width: 290px; background: var(--surface); }
+
+.form-group { margin-bottom: 14px; }
+.form-group label {
+  display: block; font-size: 12px; font-weight: 600;
+  color: var(--text-secondary); margin-bottom: 4px; letter-spacing: 0.02em;
+}
+.form-group textarea {
+  width: 100%; padding: 9px 11px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-size: 14px; font-family: var(--font-serif-ja);
+  color: var(--text-primary); background: var(--bg);
+  resize: vertical; transition: border-color 0.15s;
+  line-height: 1.8; min-height: 150px;
+}
+.form-group textarea:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-light);
+}
+.char-count { font-size: 11px; color: var(--text-tertiary); text-align: right; margin-top: 2px; }
+
+.control-section { margin-bottom: 15px; }
+.control-section .control-label {
+  font-size: 12px; font-weight: 600;
+  color: var(--text-secondary); margin-bottom: 5px; letter-spacing: 0.02em;
+}
+
+/* Granularity slider */
+.granularity-slider { display: flex; align-items: center; gap: 6px; }
+.granularity-slider input[type="range"] {
+  flex: 1; -webkit-appearance: none;
+  height: 4px; background: var(--border); border-radius: 2px; outline: none;
+}
+.granularity-slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 16px; height: 16px;
+  border-radius: 50%; background: var(--accent);
+  cursor: pointer; border: 2px solid #fff; box-shadow: var(--shadow-sm);
+}
+.granularity-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-tertiary); margin-top: 2px; }
+
+/* Toggle */
+.toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 5px 0; }
+.toggle-row .toggle-label { font-size: 13px; color: var(--text-primary); }
+.toggle-switch { position: relative; width: 38px; height: 22px; }
+.toggle-switch input { opacity: 0; width: 0; height: 0; }
+.toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: var(--border); border-radius: 11px; transition: 0.15s; }
+.toggle-slider::before { content: ''; position: absolute; width: 18px; height: 18px; left: 2px; bottom: 2px; background: #fff; border-radius: 50%; transition: 0.15s; }
+.toggle-switch input:checked + .toggle-slider { background: var(--accent); }
+.toggle-switch input:checked + .toggle-slider::before { transform: translateX(16px); }
+
+/* Button group */
+.btn-group { display: flex; gap: 3px; }
+.btn-group-btn {
+  flex: 1; padding: 6px 3px; font-size: 11px; text-align: center;
+  border: 1px solid var(--border); background: var(--surface);
+  border-radius: var(--radius-sm); cursor: pointer;
+  transition: all 0.12s; color: var(--text-secondary);
+  font-family: var(--font-sans); line-height: 1.3;
+}
+.btn-group-btn:hover { background: var(--surface-hover); }
+.btn-group-btn.active { background: var(--accent-light); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+.auto-save-indicator { font-size: 11px; color: var(--accent); text-align: center; margin-top: 6px; transition: color 0.3s; }
+.auto-save-indicator.saving { color: #c9a44a; }
+.auto-save-indicator.saved  { color: var(--accent); }
+
+/* ====== Resize Handle ====== */
+.resize-handle {
+  width: 6px; background: transparent; cursor: col-resize;
+  flex-shrink: 0; transition: background 0.15s; position: relative; z-index: 10;
+}
+.resize-handle:hover, .resize-handle.active { background: var(--accent-dim); }
+.resize-handle::after {
+  content: ''; position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 2px; height: 36px; background: var(--border); border-radius: 1px;
+}
+.resize-handle:hover::after, .resize-handle.active::after { background: var(--accent); }
+
+/* ====== Right: Preview Panel ====== */
+.column-right {
+  flex: 1; min-width: 400px; max-width: 1200px;
+  background: var(--bg); padding: 24px 28px; overflow-y: auto; overflow-x: hidden;
+}
+
+.preview-card {
+  max-width: 100%; margin: 0 auto;
+  background: var(--surface); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md); overflow: hidden;
+}
+
+/* Plugin mock header */
+.plugin-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 20px; border-bottom: 1px solid var(--border-light); background: #fcfcfb;
+}
+.plugin-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--accent-dim); display: flex; align-items: center; justify-content: center;
+  font-size: 14px; color: var(--accent); flex-shrink: 0;
+}
+.plugin-source { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.plugin-meta { font-size: 11px; color: var(--text-tertiary); }
+
+/* Reading area */
+.reading-area { padding: 24px 32px; }
+
+/* ====== SENTENCE BLOCK ====== */
+.sentence-block { margin-bottom: 14px; }
+.sentence-block:last-child { margin-bottom: 0; }
+
+/* ---- Japanese original text ---- */
+.ja-line {
+  font-family: var(--font-serif-ja);
+  font-size: 17px;
+  color: var(--text-primary);
+  line-height: 1.8;
+  letter-spacing: 0.01em;
+}
+
+/* Indent marker */
+.indent-marker {
+  color: var(--accent-dim);
+  font-size: 0.85em;
+  margin-right: 0.3em;
+  font-family: var(--font-sans-ja);
+  user-select: none;
+}
+
+/* Ruby — standard for kanji readings */
+.ja-line ruby { ruby-align: center; }
+.ja-line rt {
+  font-size: 0.52em;
+  color: var(--text-tertiary);
+  font-family: var(--font-sans-ja);
+  letter-spacing: 0;
+}
+
+/* Katakana annotation — original foreign word above */
+.katakana-wrap {
+  display: inline-block;
+  position: relative;
+  text-align: center;
+  line-height: 1;
+}
+.katakana-origin {
+  display: block;
+  font-size: 0.5em;
+  color: #a09078;
+  font-family: var(--font-sans);
+  font-style: italic;
+  line-height: 1.2;
+  margin-bottom: -0.1em;
+  letter-spacing: 0;
+}
+
+/* Hard word */
+.hard-word {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: #c9b99a;
+  text-underline-offset: 4px;
+  cursor: help;
+}
+.hard-word:hover { text-decoration-color: #a09070; color: #5c4a2e; }
+
+/* ---- Grammar highlight ---- */
+.grammar-hl {
+  border-bottom: 1.5px solid;
+  cursor: help;
+  position: relative;
+}
+.grammar-hl.n2 { border-bottom-color: var(--grammar-n2); background: linear-gradient(to top, var(--grammar-n2-bg) 20%, transparent 20%); }
+.grammar-hl.n1 { border-bottom-color: var(--grammar-n1); background: linear-gradient(to top, var(--grammar-n1-bg) 20%, transparent 20%); }
+.grammar-hl .grammar-tip {
+  display: none; position: absolute;
+  bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  background: #3a3632; color: #f5f3ef;
+  font-size: 11px; padding: 5px 12px; border-radius: var(--radius-sm);
+  white-space: nowrap; z-index: 10; font-family: var(--font-sans);
+  letter-spacing: 0; pointer-events: none;
+}
+.grammar-hl .grammar-tip::after {
+  content: ''; position: absolute; top: 100%; left: 50%;
+  transform: translateX(-50%); border: 5px solid transparent; border-top-color: #3a3632;
+}
+.grammar-hl:hover .grammar-tip { display: block; }
+
+/* ---- Literal translation line ---- */
+.lit-line { line-height: 1.5; margin-bottom: 2px; }
+.lit-inline {
+  font-size: 11px; color: var(--text-quaternary);
+  font-family: var(--font-sans); line-height: 1.5;
+}
+
+/* ---- Paraphrase ---- */
+.para-text {
+  font-size: 14px; color: var(--text-secondary);
+  font-family: var(--font-sans); line-height: 1.55; margin-top: 4px;
+}
+
+/* ---- Explanation ---- */
+.explain-text {
+  font-size: 12px; color: var(--text-tertiary);
+  line-height: 1.5; margin-top: 2px; font-family: var(--font-sans);
+}
+
+/* ====== GRAMMAR LIST (bottom of preview) ====== */
+.grammar-section {
+  margin: 0 20px 20px; padding: 16px 20px;
+  background: #faf9f7; border-radius: var(--radius-md);
+  border: 1px solid var(--border-light);
+}
+.grammar-section h4 {
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: 10px; display: flex; align-items: center; gap: 8px;
+}
+.grammar-section h4 .grammar-count { font-weight: 400; font-size: 11px; color: var(--text-tertiary); }
+.grammar-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.grammar-tag {
+  font-size: 11px; padding: 3px 10px; border-radius: 12px;
+  font-family: var(--font-sans); cursor: default;
+  transition: all 0.15s;
+}
+.grammar-tag.n1 {
+  background: var(--grammar-n1-bg); color: #8b6914;
+  border: 1px solid #e8d5a8;
+}
+.grammar-tag.n2 {
+  background: var(--grammar-n2-bg); color: #3a5a7c;
+  border: 1px solid #c8d8e8;
+}
+.grammar-tag:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+.grammar-tag .grammar-pattern { font-weight: 600; }
+.grammar-tag .grammar-meaning { opacity: 0.8; margin-left: 4px; }
+
+/* ====== View mode density ====== */
+.view-continuous .sentence-block { margin-bottom: 8px; }
+.view-continuous .ja-line { font-size: 16px; line-height: 1.7; }
+.view-continuous .lit-line { font-size: 10px; }
+.view-continuous .lit-inline { font-size: 10px; }
+.view-continuous .para-text { font-size: 13px; line-height: 1.45; }
+.view-continuous .explain-text { font-size: 11px; }
+.view-continuous .grammar-tag { font-size: 10px; }
+
+.view-study .sentence-block { margin-bottom: 22px; }
+.view-study .ja-line { font-size: 19px; line-height: 2.1; }
+.view-study .lit-inline { font-size: 12px; }
+.view-study .para-text { font-size: 15px; line-height: 1.7; }
+.view-study .explain-text { font-size: 13px; }
+
+/* ====== Design note ====== */
+.design-note {
+  margin: 0 20px 20px; padding: 12px 16px;
+  background: #faf9f7; border-radius: var(--radius-md);
+  border: 1px solid var(--border-light);
+}
+.design-note h4 { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+.design-note p { font-size: 11px; color: var(--text-tertiary); line-height: 1.5; }
+.note-tags { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
+.note-tag {
+  font-size: 10px; padding: 2px 7px; border-radius: 8px;
+  background: var(--surface); border: 1px solid var(--border-light); color: var(--text-tertiary);
+}
+
+/* No selection */
+.no-selection {
+  display: flex; align-items: center; justify-content: center;
+  height: 100%; color: var(--text-tertiary); font-size: 14px; text-align: center; padding: 40px;
+}
+
+/* Scrollbar */
+.column-body::-webkit-scrollbar, .column-right::-webkit-scrollbar { width: 5px; }
+.column-body::-webkit-scrollbar-thumb, .column-right::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+.column-body::-webkit-scrollbar-track, .column-right::-webkit-scrollbar-track { background: transparent; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+  background: #3a3632; color: #f5f3ef;
+  padding: 7px 18px; border-radius: 18px;
+  font-size: 13px; z-index: 100;
+  animation: toast-in 0.25s ease, toast-out 0.3s ease 1.5s forwards;
+  font-family: var(--font-sans); pointer-events: none;
+}
+@keyframes toast-in  { from { opacity: 0; transform: translateX(-50%) translateY(6px); } }
+@keyframes toast-out { to   { opacity: 0; transform: translateX(-50%) translateY(-4px); } }
+
+/* Responsive */
+@media (max-width: 960px) {
+  .app-shell { flex-direction: column; }
+  .column-left { width: 100%; max-height: 160px; }
+  .column-center { width: 100%; max-height: 300px; }
+  .resize-handle { display: none; }
+  .column-right { flex: 1; min-width: 0; max-width: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="app-shell" id="appShell">
+  <!-- ====== LEFT: Record Panel ====== -->
+  <div class="column column-left">
+    <div class="column-header"><h2>📋 记录</h2></div>
+    <div class="column-body">
+      <ul class="record-list" id="recordList"></ul>
+      <div class="btn-row">
+        <button class="btn primary" id="btnNew">+ 新建</button>
+        <button class="btn danger" id="btnClearAll">清空全部</button>
+      </div>
+    </div>
+    <div class="stats-bar" id="statsBar"></div>
+  </div>
+
+  <!-- ====== CENTER: Input & Controls ====== -->
+  <div class="column column-center">
+    <div class="column-header"><h2>⚙ 输入与控制</h2></div>
+    <div class="column-body" id="centerBody">
+      <div class="form-group">
+        <label for="inputText">日语原文</label>
+        <textarea id="inputText" placeholder="在此粘贴日语文本…&#10;（原型使用预设假数据展示翻译效果）"></textarea>
+        <div class="char-count" id="charCount">0 字</div>
+      </div>
+      <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:12px;">💡 输入自动保存，切换记录即更新</div>
+
+      <div class="control-section">
+        <div class="control-label">🔀 颗粒度（拆分深度）</div>
+        <div class="granularity-slider">
+          <span style="font-size:11px;color:var(--text-tertiary)">浅</span>
+          <input type="range" id="granularity" min="0" max="2" value="1" step="1">
+          <span style="font-size:11px;color:var(--text-tertiary)">深</span>
+        </div>
+        <div class="granularity-labels"><span>少拆</span><span>平衡</span><span>多拆</span></div>
+      </div>
+
+      <div class="control-section">
+        <div class="control-label">📖 浏览方式</div>
+        <div class="btn-group" id="viewModeGroup">
+          <button class="btn-group-btn active" data-mode="plugin">插件式</button>
+          <button class="btn-group-btn" data-mode="continuous">紧凑式</button>
+          <button class="btn-group-btn" data-mode="study">学习式</button>
+        </div>
+      </div>
+
+      <div class="control-section">
+        <div class="control-label">🌐 翻译显示</div>
+        <div class="btn-group" id="transModeGroup">
+          <button class="btn-group-btn" data-mode="all">全部</button>
+          <button class="btn-group-btn" data-mode="sentence">分句</button>
+          <button class="btn-group-btn" data-mode="literal">直译</button>
+          <button class="btn-group-btn active" data-mode="paraphrase">意译</button>
+        </div>
+      </div>
+
+      <div class="control-section">
+        <div class="control-label">🎛 显示选项</div>
+        <div class="toggle-row">
+          <span class="toggle-label">注音 / 外语标注</span>
+          <label class="toggle-switch"><input type="checkbox" id="toggleRuby" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">难词强调</span>
+          <label class="toggle-switch"><input type="checkbox" id="toggleHardWords" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">语法高亮</span>
+          <label class="toggle-switch"><input type="checkbox" id="toggleGrammar" checked><span class="toggle-slider"></span></label>
+        </div>
+      </div>
+
+      <div class="auto-save-indicator" id="autoSaveIndicator">✓ 自动保存中</div>
+    </div>
+  </div>
+
+  <!-- ====== RESIZE HANDLE ====== -->
+  <div class="resize-handle" id="resizeHandle" title="拖动调整预览区宽度"></div>
+
+  <!-- ====== RIGHT: Preview Panel ====== -->
+  <div class="column column-right" id="previewPanel">
+    <div class="no-selection" id="noSelection">
+      <div>← 选择一个记录查看阅读预览</div>
+    </div>
+    <div class="preview-card" id="previewCard" style="display:none;">
+      <div class="plugin-header">
+        <div class="plugin-avatar">読</div>
+        <div><div class="plugin-source">読解ブースト · 阅读增强</div>
+        <div class="plugin-meta" id="previewMeta"></div></div>
+      </div>
+      <div class="reading-area view-plugin" id="readingArea"></div>
+      <div class="grammar-section" id="grammarSection" style="display:none;"></div>
+      <div class="design-note">
+        <h4>原型边界</h4>
+        <p>预设假数据演示分段直译 + 整句意译 + N1/N2语法难点。汉字注音 + 片假名外语标注。拖动分隔条可调宽度。</p>
+        <div class="note-tags">
+          <span class="note-tag">假数据</span><span class="note-tag">自动保存</span><span class="note-tag">N1/N2语法</span><span class="note-tag">可调宽度</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toastContainer"></div>
+
+<script>
+// ============================================================================
+// KATAKANA → FOREIGN WORD DICTIONARY
+// ============================================================================
+const KATAKANA_DICT = {
+  'プロジェクト':'project', 'マスター':'master', 'コーヒー':'koffie',
+  'データ':'data', 'リスク':'risk', 'デジタル':'digital',
+  'セキュリティ':'security', 'バランス':'balance', 'システム':'system',
+  'ビジネス':'business', 'テクノロジー':'technology', 'エネルギー':'energy',
+  'コミュニケーション':'communication', 'インターネット':'internet',
+  'サービス':'service', 'レベル':'level', 'イメージ':'image',
+  'メッセージ':'message', 'パターン':'pattern', 'アイデア':'idea',
+};
+
+// ============================================================================
+// GRAMMAR DATABASE — N1 & N2 patterns
+// ============================================================================
+const GRAMMAR_DB = [
+  // ── N2 ──
+  { pattern: 'ことがある',       level:'N2', meaning:'有时会…/曾经…过',       expl:'动词辞书形/た形+ことがある。表示偶尔发生或曾经经历。' },
+  { pattern: 'ようになる',       level:'N2', meaning:'变得…/逐渐能…',         expl:'动词辞书形+ようになる。表示状态或能力的变化。' },
+  { pattern: 'てくる',           level:'N2', meaning:'…起来/逐渐…',           expl:'动词て形+くる。由远及近的变化过程或动作趋向。' },
+  { pattern: 'ていく',           level:'N2', meaning:'…下去/继续…',           expl:'动词て形+いく。由近及远的变化或动作持续。' },
+  { pattern: 'わけではない',     level:'N2', meaning:'并非…/并不是…',         expl:'部分否定某种推论或常识，语气比直接否定委婉。' },
+  { pattern: 'はずだ',           level:'N2', meaning:'应该…/按理会…',         expl:'基于理由的推断，说话人确信度较高。' },
+  { pattern: 'ことにする',       level:'N2', meaning:'决定…（主观）',          expl:'表示主观决定。区别于「ことになる」（客观归结）。' },
+  { pattern: 'ことになる',       level:'N2', meaning:'就会…/结果…（客观）',   expl:'表示客观结果或自然归结，非主观决定。' },
+  { pattern: 'という',           level:'N2', meaning:'（引用/概括）',          expl:'用于引用内容或概括说明。可译为"这样的""所谓的"。' },
+  { pattern: 'について',         level:'N2', meaning:'关于…/就…',             expl:'表示话题或对象范围。较正式的书面表达。' },
+  { pattern: '一方で',           level:'N2', meaning:'另一方面/与此同时',      expl:'用于对比或并列两个事项。可表并列或让步对比。' },
+  { pattern: 'に対して',         level:'N2', meaning:'对于…/与…相对',         expl:'表示动作的对象或对比关系。' },
+  { pattern: '気がする',         level:'N2', meaning:'觉得好像…',             expl:'委婉表达主观感受，而非不确定。日语特有间接表达。' },
+  { pattern: 'ようだ',           level:'N2', meaning:'好像…/似乎…',           expl:'基于观察或感觉的推测/比况。' },
+  { pattern: 'かのように',       level:'N2', meaning:'仿佛…一样',             expl:'比况表达，强调"虽非事实但看起来如此"。' },
+  { pattern: 'つつある',         level:'N2', meaning:'正在…（书面）',         expl:'书面语进行态，较「ている」更正式。' },
+  { pattern: 'に伴って',         level:'N2', meaning:'伴随…/随着…',           expl:'表示与前一变化同步发生的后一变化。' },
+  { pattern: 'において',         level:'N2', meaning:'在…方面/在…上',         expl:'表示场所、时间或领域，较「で」更正式。' },
+  { pattern: 'にわたって',       level:'N2', meaning:'长达…/遍及…',           expl:'表示时间之长或范围之广。' },
+  { pattern: 'にすぎない',       level:'N2', meaning:'只不过是…',             expl:'表示程度轻微，不足为道。' },
+  { pattern: 'ばいい',           level:'N2', meaning:'…就好/应该…',           expl:'假定形+いい。表示建议或期望。"如果能…就好了"。' },
+  { pattern: 'のだ',             level:'N2', meaning:'（解释/归结语气）',      expl:'说明原因或本质的强调句式。口语常变为「んだ」。' },
+
+  // ── N1 ──
+  { pattern: 'ではあるまいし',   level:'N1', meaning:'又不是…',               expl:'否定假设前提。口语常用缩略形。' },
+  { pattern: 'ごとく',           level:'N1', meaning:'如同…/仿佛…',           expl:'「ようだ」的文言形式，用于正式书面语。' },
+  { pattern: 'がゆえに',         level:'N1', meaning:'正因为…所以…',          expl:'文言因果表达。强调前项是后项的唯一原因。' },
+  { pattern: 'こともあって',     level:'N1', meaning:'也因为…/部分由于…',     expl:'列举原因之一。暗示还有其他原因。' },
+  { pattern: 'にほかならない',   level:'N1', meaning:'正是…/不外乎…',         expl:'强调除此之外别无其他。断言表达。' },
+  { pattern: 'までもない',       level:'N1', meaning:'不必…/无需…',           expl:'表示没有那个必要。' },
+  { pattern: 'かたわら',         level:'N1', meaning:'一边…一边…/同时…',      expl:'表示两个活动并行。较「ながら」更正式。' },
+  { pattern: 'ともなると',       level:'N1', meaning:'一旦到了…/如果是…',     expl:'假设达到某个阶段或条件时的情况。' },
+  { pattern: 'べからず',         level:'N1', meaning:'不可…/禁止…',           expl:'文言否定命令，多见于告示牌或书面禁令。' },
+  { pattern: 'に至る',           level:'N1', meaning:'以至于…/达到…',         expl:'表示发展到某种程度或结果。' },
+  { pattern: 'にあって',         level:'N1', meaning:'处于…之下/在…之中',     expl:'表示特殊状况或环境中的存在。' },
+  { pattern: 'を皮切りに',       level:'N1', meaning:'以…为开端',             expl:'表示某事为起点，后续同类事件陆续发生。' },
+];
+
+// ============================================================================
+// FAKE DATA — 6 Examples, each sentence has 3 granularity levels
+// ============================================================================
+
+// Helper: detect if text is primarily katakana
+function isKatakana(str) { return /^[゠-ヿ･-ﾟ]+$/.test(str.replace(/[、。，．・「」（）\s]/g,'')); }
+function hasKanji(str) { return /[一-鿿]/.test(str); }
+
+const FAKE_DB = {
+
+// ── Example 1 ──
+'example_1': {
+  id: 'example_1', title: '日语学习的感悟',
+  fullText: '日本語を勉強していると、時々とても難しいと感じることがある。特に長い文章を読むとき、どこで区切ればいいのか分からなくなる。しかし、少しずつ慣れてくると、言葉の繋がりが見えてくる。それが楽しいのだ。',
+  sentences: [
+    {
+      japanese: '日本語を勉強していると、時々とても難しいと感じることがある。',
+      paraphrase: '学日语的时候，偶尔会觉得特别难。',
+      explanation: '「〜と」是条件助词而非时间"当…"；「ことがある」表"时有发生"而非"有…的事"。',
+      g: {
+        0:{segs:[{t:'日本語を勉強していると、',r:'にほんごをべんきょうしていると、',lit:'学日语的过程中（条件）',ind:0,hard:false},{t:'時々とても難しいと感じることがある。',r:'ときどきとてもむずかしいとかんじることがある。',lit:'偶尔有"觉得很难"的体验。',ind:0,hard:true,note:'「ことがある」= 时有发生'}]},
+        1:{segs:[{t:'日本語を勉強していると、',r:'にほんごをべんきょうしていると、',lit:'学日语的过程中，',ind:0,hard:false},{t:'時々',r:'ときどき',lit:'时不时',ind:0,hard:false},{t:'とても難しいと感じることがある。',r:'とてもむずかしいとかんじることがある。',lit:'有觉得"非常难"的时候。',ind:0,hard:true}]},
+        2:{segs:[{t:'日本語を',r:'にほんごを',lit:'日语（宾语）',ind:0,hard:false},{t:'勉強していると、',r:'べんきょうしていると、',lit:'持续学习的话，',ind:1,hard:true,note:'「〜ていると」= 持续+条件'},{t:'時々',r:'ときどき',lit:'有时',ind:0,hard:false},{t:'とても',r:'とても',lit:'非常',ind:0,hard:false},{t:'難しいと',r:'むずかしいと',lit:'"难"（引用）',ind:1,hard:true},{t:'感じることがある。',r:'かんじることがある。',lit:'有感到的情况。',ind:1,hard:true,note:'「ことがある」≠ 拥有'}]},
+      }
+    },
+    {
+      japanese: '特に長い文章を読むとき、どこで区切ればいいのか分からなくなる。',
+      paraphrase: '尤其是读长文章时，会搞不清该在哪里断句。',
+      explanation: '「区切ればいい」= 断开就好（假定形+いい）；「分からなくなる」= 从"知道"变成"不知道"的状态变化。',
+      g: {
+        0:{segs:[{t:'特に長い文章を読むとき、',r:'とくにながいぶんしょうをよむとき、',lit:'特别是读长文章的时候，',ind:0,hard:false},{t:'どこで区切ればいいのか分からなくなる。',r:'どこでくぎればいいのかわからなくなる。',lit:'不知道在哪里断句好了。',ind:0,hard:true}]},
+        1:{segs:[{t:'特に長い文章を読むとき、',r:'とくにながいぶんしょうをよむとき、',lit:'特别是在读长文章时，',ind:0,hard:false},{t:'どこで区切ればいいのか',r:'どこでくぎればいいのか',lit:'在哪里断开才好呢',ind:1,hard:true,note:'「〜ばいい」= 应该…'},{t:'分からなくなる。',r:'わからなくなる。',lit:'变得不明白了。',ind:1,hard:true}]},
+        2:{segs:[{t:'特に',r:'とくに',lit:'特别是',ind:0,hard:false},{t:'長い文章を読むとき、',r:'ながいぶんしょうをよむとき、',lit:'读长文章的时候，',ind:0,hard:false},{t:'どこで',r:'どこで',lit:'在哪里',ind:0,hard:false},{t:'区切ればいいのか',r:'くぎればいいのか',lit:'断开就好呢（疑问）',ind:1,hard:true},{t:'分からなくなる。',r:'わからなくなる。',lit:'变得不知道了。',ind:1,hard:true}]},
+      }
+    },
+    {
+      japanese: 'しかし、少しずつ慣れてくると、言葉の繋がりが見えてくる。',
+      paraphrase: '但慢慢习惯之后，词语间的关联就会自然浮现。',
+      explanation: '两处「〜てくる」表示"逐渐…起来"的过程变化，是日语中描述自然发生的典型表达。',
+      g: {
+        0:{segs:[{t:'しかし、少しずつ慣れてくると、',r:'しかし、すこしずつなれてくると、',lit:'但是，一点点习惯之后，',ind:0,hard:false},{t:'言葉の繋がりが見えてくる。',r:'ことばのつながりがみえてくる。',lit:'词语的关联就会浮现出来。',ind:0,hard:true}]},
+        1:{segs:[{t:'しかし、',r:'しかし、',lit:'但是，',ind:0,hard:false},{t:'少しずつ慣れてくると、',r:'すこしずつなれてくると、',lit:'一点点习惯过来的话，',ind:0,hard:true},{t:'言葉の繋がりが見えてくる。',r:'ことばのつながりがみえてくる。',lit:'词语的关联变得可见。',ind:0,hard:true}]},
+        2:{segs:[{t:'しかし、',r:'しかし、',lit:'但是，',ind:0,hard:false},{t:'少しずつ',r:'すこしずつ',lit:'一点点地',ind:0,hard:false},{t:'慣れてくると、',r:'なれてくると、',lit:'习惯过来的话，',ind:1,hard:true,note:'〜てくる=逐渐变化'},{t:'言葉の繋がりが',r:'ことばのつながりが',lit:'词语的关联（主语）',ind:0,hard:false},{t:'見えてくる。',r:'みえてくる。',lit:'自然地变得可见。',ind:1,hard:true}]},
+      }
+    },
+    {
+      japanese: 'それが楽しいのだ。',
+      paraphrase: '这正是乐趣所在。',
+      explanation: '「のだ」= 解释说明语气。不是简单陈述"那很快乐"，而是"正因为以上这些，所以快乐"。',
+      g: {
+        0:{segs:[{t:'それが楽しいのだ。',r:'それがたのしいのだ。',lit:'那正是快乐所在（解释语气）。',ind:0,hard:true,note:'「のだ」= 解释/归结'}]},
+        1:{segs:[{t:'それが',r:'それが',lit:'那（主语）',ind:0,hard:false},{t:'楽しいのだ。',r:'たのしいのだ。',lit:'是快乐的（解释说明）。',ind:0,hard:true}]},
+        2:{segs:[{t:'それが',r:'それが',lit:'那（正是）',ind:0,hard:false},{t:'楽しい',r:'たのしい',lit:'快乐',ind:0,hard:false},{t:'のだ。',r:'のだ。',lit:'（解释说明语气）。',ind:1,hard:true}]},
+      }
+    },
+  ]
+},
+
+// ── Example 2 ──
+'example_2': {
+  id: 'example_2', title: '东京的夏天',
+  fullText: '東京の夏は蒸し暑い。それに加えて、梅雨の時期には毎日のように雨が降り続く。天気予報を見るたびに、明日も傘が必要だと言われているような気がする。けれども、雨上がりの空は格別に美しい。',
+  sentences: [
+    {
+      japanese: '東京の夏は蒸し暑い。',
+      paraphrase: '东京的夏天闷热难耐。',
+      explanation: '「蒸し暑い」= 蒸す（闷蒸）+暑い（热），复合形容词描述高温高湿体感。',
+      g: {
+        0:{segs:[{t:'東京の夏は蒸し暑い。',r:'とうきょうのなつはむしあつい。',lit:'东京的夏天是闷热的。',ind:0,hard:true}]},
+        1:{segs:[{t:'東京の夏は',r:'とうきょうのなつは',lit:'东京的夏天（主题）',ind:0,hard:false},{t:'蒸し暑い。',r:'むしあつい。',lit:'闷热的。',ind:0,hard:true}]},
+        2:{segs:[{t:'東京の',r:'とうきょうの',lit:'东京的',ind:0,hard:false},{t:'夏は',r:'なつは',lit:'夏天（主题）',ind:0,hard:false},{t:'蒸し暑い。',r:'むしあつい。',lit:'闷热。',ind:0,hard:true}]},
+      }
+    },
+    {
+      japanese: 'それに加えて、梅雨の時期には毎日のように雨が降り続く。',
+      paraphrase: '再加上梅雨季，几乎天天下雨。',
+      explanation: '「毎日のように」= 像每天一样（比况），实际表"几乎每天"；「降り続く」= 复合动词"持续下"。',
+      g: {
+        0:{segs:[{t:'それに加えて、梅雨の時期には',r:'それにくわえて、つゆのじきには',lit:'加之，在梅雨季节里',ind:0,hard:false},{t:'毎日のように雨が降り続く。',r:'まいにちのようにあめがふりつづく。',lit:'几乎每天持续下雨。',ind:0,hard:true}]},
+        1:{segs:[{t:'それに加えて、',r:'それにくわえて、',lit:'此外再加上，',ind:0,hard:true},{t:'梅雨の時期には',r:'つゆのじきには',lit:'在梅雨时期',ind:0,hard:false},{t:'毎日のように雨が降り続く。',r:'まいにちのようにあめがふりつづく。',lit:'像每天一样持续下雨。',ind:0,hard:true}]},
+        2:{segs:[{t:'それに加えて、',r:'それにくわえて、',lit:'加之于此，',ind:0,hard:true},{t:'梅雨の時期には',r:'つゆのじきには',lit:'在梅雨季节',ind:0,hard:false},{t:'毎日のように',r:'まいにちのように',lit:'如每天一般',ind:1,hard:true,note:'比况助动词，委婉表达频率'},{t:'雨が降り続く。',r:'あめがふりつづく。',lit:'雨持续不断地下。',ind:0,hard:false}]},
+      }
+    },
+    {
+      japanese: '天気予報を見るたびに、明日も傘が必要だと言われているような気がする。',
+      paraphrase: '每次看天气预报，都感觉像在被提醒"明天还得带伞"。',
+      explanation: '「〜たびに」= 每次…都；「言われている」= 被动+持续（被反复告知）；「ような気がする」= 委婉的主观感受。',
+      g: {
+        0:{segs:[{t:'天気予報を見るたびに、',r:'てんきよほうをみるたびに、',lit:'每次看天气预报，',ind:0,hard:true},{t:'明日も傘が必要だと言われているような気がする。',r:'あしたもかさがひつようだといわれているようなきがする。',lit:'都觉得像在被说"明天也需要伞"。',ind:0,hard:true}]},
+        1:{segs:[{t:'天気予報を見るたびに、',r:'てんきよほうをみるたびに、',lit:'每次看天气预报，',ind:0,hard:true},{t:'明日も傘が必要だと',r:'あしたもかさがひつようだと',lit:'"明天也需要伞"（引用）',ind:1,hard:false},{t:'言われているような気がする。',r:'いわれているようなきがする。',lit:'有像是被说的感觉。',ind:1,hard:true}]},
+        2:{segs:[{t:'天気予報を',r:'てんきよほうを',lit:'天气预报（宾语）',ind:0,hard:false},{t:'見るたびに、',r:'みるたびに、',lit:'每看一次，',ind:0,hard:true},{t:'明日も傘が必要だと',r:'あしたもかさがひつようだと',lit:'"明天也需要伞"（引用内容）',ind:1,hard:false},{t:'言われている',r:'いわれている',lit:'被说着',ind:1,hard:false},{t:'ような気がする。',r:'ようなきがする。',lit:'有…般的感觉。',ind:1,hard:true,note:'委婉表达主观印象'}]},
+      }
+    },
+    {
+      japanese: 'けれども、雨上がりの空は格別に美しい。',
+      paraphrase: '但是，雨后的天空格外美丽。',
+      explanation: '「雨上がり」= 雨刚停的时刻；「格別に」= 与平常不同地/格外地。',
+      g: {
+        0:{segs:[{t:'けれども、雨上がりの空は格別に美しい。',r:'けれども、あめあがりのそらはかくべつにうつくしい。',lit:'但是，雨后的天空格外美丽。',ind:0,hard:true}]},
+        1:{segs:[{t:'けれども、',r:'けれども、',lit:'不过，',ind:0,hard:false},{t:'雨上がりの空は格別に美しい。',r:'あめあがりのそらはかくべつにうつくしい。',lit:'雨后的天空分外美丽。',ind:0,hard:true}]},
+        2:{segs:[{t:'けれども、',r:'けれども、',lit:'虽然如此，',ind:0,hard:false},{t:'雨上がりの',r:'あめあがりの',lit:'雨刚停后的',ind:0,hard:true},{t:'空は',r:'そらは',lit:'天空（主题）',ind:0,hard:false},{t:'格別に',r:'かくべつに',lit:'格外地',ind:0,hard:true},{t:'美しい。',r:'うつくしい。',lit:'美丽。',ind:0,hard:false}]},
+      }
+    },
+  ]
+},
+
+// ── Example 3 ──
+'example_3': {
+  id: 'example_3', title: '会议上的讨论',
+  fullText: '先日の会議では、新しいプロジェクトについて様々な意見が出された。賛成する声が多い一方で、予算の面から見直しが必要だという指摘もあった。最終的には、来月までに詳細な計画を立てることで全員が合意した。',
+  sentences: [
+    {
+      japanese: '先日の会議では、新しいプロジェクトについて様々な意見が出された。',
+      paraphrase: '在前几天的会议上，大家围绕新项目提出了各种意见。',
+      explanation: '「について」= 关于/围绕（话题标记）；「出された」= 被动式，商务场景以此避免指定动作主体。',
+      g: {
+        0:{segs:[{t:'先日の会議では、新しいプロジェクトについて',r:'せんじつのかいぎでは、あたらしいプロジェクトについて',lit:'在前几天的会议上，关于新项目',ind:0,hard:false},{t:'様々な意見が出された。',r:'さまざまないけんがだされた。',lit:'各种意见被提出了。',ind:0,hard:true}]},
+        1:{segs:[{t:'先日の会議では、',r:'せんじつのかいぎでは、',lit:'在前几天的会议上，',ind:0,hard:false},{t:'新しいプロジェクトについて',r:'あたらしいプロジェクトについて',lit:'关于新项目',ind:0,hard:true},{t:'様々な意見が出された。',r:'さまざまないけんがだされた。',lit:'提出了各种各样的意见。',ind:0,hard:true}]},
+        2:{segs:[{t:'先日の',r:'せんじつの',lit:'前几天的',ind:0,hard:false},{t:'会議では、',r:'かいぎでは、',lit:'会议上（场所），',ind:0,hard:false},{t:'新しいプロジェクトについて',r:'あたらしいプロジェクトについて',lit:'围绕新项目',ind:0,hard:true},{t:'様々な意見が',r:'さまざまないけんが',lit:'各种意见（主语）',ind:0,hard:false},{t:'出された。',r:'だされた。',lit:'被提出了。',ind:1,hard:true}]},
+      }
+    },
+    {
+      japanese: '賛成する声が多い一方で、予算の面から見直しが必要だという指摘もあった。',
+      paraphrase: '赞同的声音虽多，但也有人从预算角度指出需要重新审视。',
+      explanation: '「一方で」= 另一方面（让步对比）；「面から」= 从…层面/角度；「という」= 引用概括。',
+      g: {
+        0:{segs:[{t:'賛成する声が多い一方で、',r:'さんせいするこえがおおいいっぽうで、',lit:'赞成声音多的另一方面，',ind:0,hard:true},{t:'予算の面から見直しが必要だという指摘もあった。',r:'よさんのめんからみなおしがひつようだというしてきもあった。',lit:'也有从预算面指出需要重新审视。',ind:0,hard:true}]},
+        1:{segs:[{t:'賛成する声が多い一方で、',r:'さんせいするこえがおおいいっぽうで、',lit:'赞成声音多，但另一方面，',ind:0,hard:true},{t:'予算の面から',r:'よさんのめんから',lit:'从预算的角度',ind:0,hard:false},{t:'見直しが必要だという指摘もあった。',r:'みなおしがひつようだというしてきもあった。',lit:'也有"需要重新审视"这样的指出。',ind:0,hard:true}]},
+        2:{segs:[{t:'賛成する声が',r:'さんせいするこえが',lit:'赞成的声音（主语）',ind:0,hard:false},{t:'多い一方で、',r:'おおいいっぽうで、',lit:'虽多但另一方面，',ind:0,hard:true},{t:'予算の面から',r:'よさんのめんから',lit:'从预算层面',ind:0,hard:false},{t:'見直しが必要だという',r:'みなおしがひつようだという',lit:'"重新审视是必要的"这样的',ind:1,hard:true},{t:'指摘もあった。',r:'してきもあった。',lit:'指出也存在。',ind:0,hard:false}]},
+      }
+    },
+    {
+      japanese: '最終的には、来月までに詳細な計画を立てることで全員が合意した。',
+      paraphrase: '最终，全体一致同意在下个月前制定详细计划。',
+      explanation: '「ことで」= 以…这件事作为手段；「までに」= 期限时间点（区别于持续态「まで」）。',
+      g: {
+        0:{segs:[{t:'最終的には、来月までに',r:'さいしゅうてきには、らいげつまでに',lit:'最终，在下个月之前',ind:0,hard:false},{t:'詳細な計画を立てることで全員が合意した。',r:'しょうさいなけいかくをたてることでぜんいんがごういした。',lit:'通过制定详细计划，全员达成了一致。',ind:0,hard:true}]},
+        1:{segs:[{t:'最終的には、',r:'さいしゅうてきには、',lit:'最终，',ind:0,hard:false},{t:'来月までに詳細な計画を立てることで',r:'らいげつまでにしょうさいなけいかくをたてることで',lit:'通过在下个月前制定详细计划',ind:0,hard:true},{t:'全員が合意した。',r:'ぜんいんがごういした。',lit:'全员达成了一致。',ind:0,hard:false}]},
+        2:{segs:[{t:'最終的には、',r:'さいしゅうてきには、',lit:'在最终层面，',ind:0,hard:false},{t:'来月までに',r:'らいげつまでに',lit:'到下个月为止（期限）',ind:0,hard:true},{t:'詳細な計画を',r:'しょうさいなけいかくを',lit:'详细的计划（宾语）',ind:1,hard:false},{t:'立てることで',r:'たてることで',lit:'以制定这件事',ind:1,hard:true},{t:'全員が合意した。',r:'ぜんいんがごういした。',lit:'全员一致同意了。',ind:0,hard:false}]},
+      }
+    },
+  ]
+},
+
+// ── Example 4 ──
+'example_4': {
+  id: 'example_4', title: '车站前的咖啡馆',
+  fullText: '駅前の小さな喫茶店は、いつも静かで落ち着いた雰囲気だ。マスターは無口だけど、コーヒーを淹れる姿には無駄がない。常連客たちは、それぞれの時間を大切にしているようで、誰もが本を読んだり、考え事をしたりしている。',
+  sentences: [
+    {
+      japanese: '駅前の小さな喫茶店は、いつも静かで落ち着いた雰囲気だ。',
+      paraphrase: '车站前那家小咖啡馆，总是安静而沉稳。',
+      explanation: '「喫茶店」= 日式传统咖啡馆（文化特定词）；「落ち着いた」= 过去式作定语，描述已稳定下来的状态感。',
+      g: {
+        0:{segs:[{t:'駅前の小さな喫茶店は、',r:'えきまえのちいさなきっさてんは、',lit:'车站前的小咖啡馆（主题），',ind:0,hard:true},{t:'いつも静かで落ち着いた雰囲気だ。',r:'いつもしずかでおちついたふんいきだ。',lit:'总是安静且沉稳的氛围。',ind:0,hard:true}]},
+        1:{segs:[{t:'駅前の小さな喫茶店は、',r:'えきまえのちいさなきっさてんは、',lit:'车站前的小咖啡馆，',ind:0,hard:true},{t:'いつも静かで落ち着いた雰囲気だ。',r:'いつもしずかでおちついたふんいきだ。',lit:'总有一种安静沉稳的氛围。',ind:0,hard:true}]},
+        2:{segs:[{t:'駅前の',r:'えきまえの',lit:'车站前的',ind:0,hard:false},{t:'小さな喫茶店は、',r:'ちいさなきっさてんは、',lit:'小咖啡馆（主题），',ind:0,hard:true},{t:'いつも',r:'いつも',lit:'总是',ind:0,hard:false},{t:'静かで',r:'しずかで',lit:'安静且',ind:0,hard:false},{t:'落ち着いた',r:'おちついた',lit:'沉稳的',ind:1,hard:true},{t:'雰囲気だ。',r:'ふんいきだ。',lit:'氛围。',ind:0,hard:false}]},
+      }
+    },
+    {
+      japanese: 'マスターは無口だけど、コーヒーを淹れる姿には無駄がない。',
+      paraphrase: '老板虽然沉默寡言，但冲咖啡的动作没有一丝多余。',
+      explanation: '「無駄がない」= 字面"没有浪费"，实为"精简干练/恰到好处"——日语用否定式表肯定品质的常见修辞。',
+      g: {
+        0:{segs:[{t:'マスターは無口だけど、',r:'ますたーはむくちだけど、',lit:'老板虽然沉默寡言，',ind:0,hard:true},{t:'コーヒーを淹れる姿には無駄がない。',r:'コーヒーをいれるすがたにはむだがない。',lit:'冲泡咖啡的样子没有浪费。',ind:0,hard:true}]},
+        1:{segs:[{t:'マスターは無口だけど、',r:'ますたーはむくちだけど、',lit:'老板虽然沉默，',ind:0,hard:true},{t:'コーヒーを淹れる姿には',r:'コーヒーをいれるすがたには',lit:'在冲泡咖啡的身姿上',ind:0,hard:false},{t:'無駄がない。',r:'むだがない。',lit:'没有浪费/冗余。',ind:0,hard:true}]},
+        2:{segs:[{t:'マスターは',r:'ますたーは',lit:'老板（主题）',ind:0,hard:false},{t:'無口だけど、',r:'むくちだけど、',lit:'虽然沉默寡言，',ind:0,hard:true},{t:'コーヒーを淹れる',r:'コーヒーをいれる',lit:'冲泡咖啡的',ind:0,hard:false},{t:'姿には',r:'すがたには',lit:'样子/身姿上',ind:0,hard:false},{t:'無駄がない。',r:'むだがない。',lit:'没有多余的成分。',ind:1,hard:true}]},
+      }
+    },
+    {
+      japanese: '常連客たちは、それぞれの時間を大切にしているようで、誰もが本を読んだり、考え事をしたりしている。',
+      paraphrase: '熟客们仿佛各自珍惜着时间——有人看书，有人沉思。',
+      explanation: '「〜ようで」= 观察推测；「〜たり〜たり」= 列举代表性动作（暗示还有其他类似行为）。',
+      g: {
+        0:{segs:[{t:'常連客たちは、それぞれの時間を大切にしているようで、',r:'じょうれんきゃくたちは、それぞれのじかんをたいせつにしているようで、',lit:'熟客们像是在各自珍惜时间，',ind:0,hard:true},{t:'誰もが本を読んだり、考え事をしたりしている。',r:'だれもがほんをよんだり、かんがえごとをしたりしている。',lit:'每个人都在读读书、想想事情之类的。',ind:0,hard:true}]},
+        1:{segs:[{t:'常連客たちは、',r:'じょうれんきゃくたちは、',lit:'熟客们，',ind:0,hard:false},{t:'それぞれの時間を大切にしているようで、',r:'それぞれのじかんをたいせつにしているようで、',lit:'像是在各自珍惜时间，',ind:0,hard:true},{t:'誰もが本を読んだり、考え事をしたりしている。',r:'だれもがほんをよんだり、かんがえごとをしたりしている。',lit:'每个人都在看书啦、想事情啦。',ind:0,hard:true}]},
+        2:{segs:[{t:'常連客たちは、',r:'じょうれんきゃくたちは、',lit:'常客们（主题），',ind:0,hard:false},{t:'それぞれの時間を',r:'それぞれのじかんを',lit:'各自的时间（宾语）',ind:0,hard:false},{t:'大切にしているようで、',r:'たいせつにしているようで、',lit:'像是在珍惜着，',ind:1,hard:true},{t:'誰もが',r:'だれもが',lit:'无论是谁',ind:0,hard:false},{t:'本を読んだり、',r:'ほんをよんだり、',lit:'读读书啦，',ind:0,hard:true},{t:'考え事をしたりしている。',r:'かんがえごとをしたりしている。',lit:'想想事情啦在做着。',ind:1,hard:true}]},
+      }
+    },
+  ]
+},
+
+// ── Example 5 (NEW): Long-form editorial — nested clauses, という chains ──
+'example_5': {
+  id: 'example_5', title: '数字化与信息安全（長難句）',
+  fullText: '近年のデジタル化の進展に伴って、企業が取り扱うデータの量は爆発的に増加しており、それに比例するかのように、情報漏洩のリスクもまた高まりつつあると言われている。しかしながら、セキュリティ対策に投じる予算が限られている中小企業においては、必ずしも十分な対策が講じられているわけではなく、結果として、大企業と中小企業の間で情報管理能力の格差が広がっているのが現状だ。',
+  sentences: [
+    {
+      japanese: '近年のデジタル化の進展に伴って、企業が取り扱うデータの量は爆発的に増加しており、それに比例するかのように、情報漏洩のリスクもまた高まりつつあると言われている。',
+      paraphrase: '随着近年数字化的推进，企业处理的数据量呈爆发式增长；与此相应，信息泄露的风险也被认为正在持续上升。',
+      explanation: '本句包含4层嵌套结构：①「に伴って」（伴随变化）→ ②「かのように」（比况仿佛）→ ③「つつある」（书面进行态）→ ④「と言われている」（被动传闻）。读懂的关键是识别每一层的覆盖范围。',
+      g: {
+        0:{segs:[
+          {t:'近年のデジタル化の進展に伴って、',r:'きんねんのデジタルかのしんてんにともなって、',lit:'随着近年数字化的推进，',ind:0,hard:true,note:'「に伴って」= 伴随…（N2）'},
+          {t:'企業が取り扱うデータの量は爆発的に増加しており、',r:'きぎょうがとりあつかうデータのりょうはばくはつてきにぞうかしており、',lit:'企业处理的数据量呈爆发式增长，',ind:0,hard:false},
+          {t:'それに比例するかのように、',r:'それにひれいするかのように、',lit:'仿佛与此成正比一般，',ind:1,hard:true,note:'「かのように」= 仿佛…一样（N2比况）'},
+          {t:'情報漏洩のリスクもまた高まりつつあると言われている。',r:'じょうほうろうえいのリスクもまたたかまりつつあるといわれている。',lit:'信息泄露风险也正在上升——据说如此。',ind:0,hard:true,note:'「つつある」= 书面进行态（N2）；「と言われている」= 客观引用'},
+        ]},
+        1:{segs:[
+          {t:'近年のデジタル化の進展に伴って、',r:'きんねんのデジタルかのしんてんにともなって、',lit:'随着近年数字化的推进，',ind:0,hard:true},
+          {t:'企業が取り扱うデータの量は',r:'きぎょうがとりあつかうデータのりょうは',lit:'企业所处理的数据量',ind:0,hard:false},
+          {t:'爆発的に増加しており、',r:'ばくはつてきにぞうかしており、',lit:'正在爆发式增长，',ind:0,hard:false},
+          {t:'それに比例するかのように、',r:'それにひれいするかのように、',lit:'仿佛与之成正比似的，',ind:1,hard:true},
+          {t:'情報漏洩のリスクもまた',r:'じょうほうろうえいのリスクもまた',lit:'信息泄露的风险也',ind:0,hard:false},
+          {t:'高まりつつあると言われている。',r:'たかまりつつあるといわれている。',lit:'被认为正在上升。',ind:0,hard:true},
+        ]},
+        2:{segs:[
+          {t:'近年の',r:'きんねんの',lit:'近年的',ind:0,hard:false},
+          {t:'デジタル化の進展に伴って、',r:'デジタルかのしんてんにともなって、',lit:'伴随数字化的推进，',ind:0,hard:true,note:'N2 伴随变化表达'},
+          {t:'企業が取り扱う',r:'きぎょうがとりあつかう',lit:'企业所处理的',ind:0,hard:false},
+          {t:'データの量は',r:'データのりょうは',lit:'数据量（主题）',ind:0,hard:false},
+          {t:'爆発的に増加しており、',r:'ばくはつてきにぞうかしており、',lit:'爆发式增长（中顿），',ind:0,hard:false},
+          {t:'それに比例する',r:'それにひれいする',lit:'与之成正比',ind:1,hard:false},
+          {t:'かのように、',r:'かのように、',lit:'仿佛…一样，',ind:1,hard:true,note:'N2 比况：虽非事实但看似如此'},
+          {t:'情報漏洩のリスクもまた',r:'じょうほうろうえいのリスクもまた',lit:'信息泄露风险也',ind:0,hard:false},
+          {t:'高まりつつある',r:'たかまりつつある',lit:'正在上升',ind:0,hard:true,note:'N2 书面进行态 つつある'},
+          {t:'と言われている。',r:'といわれている。',lit:'被如此说着。',ind:1,hard:true,note:'被动+传闻：客观引用'},
+        ]},
+      }
+    },
+    {
+      japanese: 'しかしながら、セキュリティ対策に投じる予算が限られている中小企業においては、必ずしも十分な対策が講じられているわけではなく、結果として、大企業と中小企業の間で情報管理能力の格差が広がっているのが現状だ。',
+      paraphrase: '然而，对于安全预算有限的中小企业来说，未必都采取了充分的防范措施；其结果就是——大企业与中小企业之间信息管理能力的差距正在扩大，而这正是现状。',
+      explanation: '本句包含：①「において」（在…方面/上，N2书面）→ ②「必ずしも…わけではない」（未必/不一定，N2部分否定）→ ③「のが現状だ」（"而这就是现状"，归结语气）。三种N2语法层层递进，是典型的日文评论/社论句式。',
+      g: {
+        0:{segs:[
+          {t:'しかしながら、セキュリティ対策に投じる予算が限られている中小企業においては、',r:'しかしながら、セキュリティたいさくにとうじるよさんがかぎられているちゅうしょうきぎょうにおいては、',lit:'然而，在安全对策预算有限的中小企业方面，',ind:0,hard:true,note:'「において」= 在…方面（N2）'},
+          {t:'必ずしも十分な対策が講じられているわけではなく、',r:'かならずしもじゅうぶんなたいさくがこうじられているわけではなく、',lit:'未必采取了充分的防范措施，',ind:0,hard:true,note:'「必ずしも…わけではない」= 未必/不一定（N2）'},
+          {t:'結果として、大企業と中小企業の間で情報管理能力の格差が広がっているのが現状だ。',r:'けっかとして、だいきぎょうとちゅうしょうきぎょうのあいだでじょうほうかんりのうりょくのかくさがひろがっているのがげんじょうだ。',lit:'其结果，大企业与中小企业间信息管理能力差距正在扩大——这就是现状。',ind:0,hard:true},
+        ]},
+        1:{segs:[
+          {t:'しかしながら、',r:'しかしながら、',lit:'然而，',ind:0,hard:false},
+          {t:'セキュリティ対策に投じる予算が限られている',r:'セキュリティたいさくにとうじるよさんがかぎられている',lit:'投入安全对策的预算有限',ind:0,hard:false},
+          {t:'中小企業においては、',r:'ちゅうしょうきぎょうにおいては、',lit:'在中小企业方面，',ind:0,hard:true,note:'N2 において'},
+          {t:'必ずしも十分な対策が講じられているわけではなく、',r:'かならずしもじゅうぶんなたいさくがこうじられているわけではなく、',lit:'未必采取了充分的措施，',ind:0,hard:true,note:'N2 部分否定'},
+          {t:'結果として、',r:'けっかとして、',lit:'其结果是，',ind:0,hard:false},
+          {t:'大企業と中小企業の間で',r:'だいきぎょうとちゅうしょうきぎょうのあいだで',lit:'在大企业与中小企业之间',ind:0,hard:false},
+          {t:'情報管理能力の格差が広がっているのが現状だ。',r:'じょうほうかんりのうりょくのかくさがひろがっているのがげんじょうだ。',lit:'信息管理能力差距正在扩大——这就是现状。',ind:0,hard:true},
+        ]},
+        2:{segs:[
+          {t:'しかしながら、',r:'しかしながら、',lit:'然而（书面转折），',ind:0,hard:false},
+          {t:'セキュリティ対策に投じる',r:'セキュリティたいさくにとうじる',lit:'向安全对策投入的',ind:0,hard:false},
+          {t:'予算が限られている',r:'よさんがかぎられている',lit:'预算被限制着',ind:1,hard:false},
+          {t:'中小企業においては、',r:'ちゅうしょうきぎょうにおいては、',lit:'在中小企业上，',ind:0,hard:true,note:'N2 において=在…方面/场所'},
+          {t:'必ずしも',r:'かならずしも',lit:'未必/不一定',ind:0,hard:true},
+          {t:'十分な対策が',r:'じゅうぶんなたいさくが',lit:'充分的对策（主语）',ind:0,hard:false},
+          {t:'講じられているわけではなく、',r:'こうじられているわけではなく、',lit:'（并非）被采取着，',ind:1,hard:true,note:'N2 わけではない=并非/不一定'},
+          {t:'結果として、',r:'けっかとして、',lit:'作为结果，',ind:0,hard:false},
+          {t:'大企業と中小企業の間で',r:'だいきぎょうとちゅうしょうきぎょうのあいだで',lit:'大企业与中小企业之间',ind:0,hard:false},
+          {t:'情報管理能力の格差が',r:'じょうほうかんりのうりょくのかくさが',lit:'信息管理能力的差距（主语）',ind:0,hard:false},
+          {t:'広がっている',r:'ひろがっている',lit:'正在扩大',ind:0,hard:false},
+          {t:'のが現状だ。',r:'のがげんじょうだ。',lit:'（这）就是现状。',ind:1,hard:true,note:'N2 のだ=归结说明语气'},
+        ]},
+      }
+    },
+  ]
+},
+
+// ── Example 6 (NEW): Literary long sentence — heavy modification, nuanced emotion ──
+'example_6': {
+  id: 'example_6', title: '沉默中的情感（長難句）',
+  fullText: '彼女は何も言わなかったけれども、その静かなまなざしの中には、長い年月をかけて積み重ねてきた諦めにも似た感情と、それでもなお消えることのないかすかな希望とが、まるで油と水のように混ざり合うことなく同居しているのが感じられた。',
+  sentences: [
+    {
+      japanese: '彼女は何も言わなかったけれども、その静かなまなざしの中には、長い年月をかけて積み重ねてきた諦めにも似た感情と、それでもなお消えることのないかすかな希望とが、まるで油と水のように混ざり合うことなく同居しているのが感じられた。',
+      paraphrase: '她虽然什么都没说，但从那安静的目光中，却能感受到：一种经历了漫长岁月堆积而成、近乎死心的情感，与一份即便如此仍未消失的微弱希望——两者如同油与水般互不相融，却又共存其中。',
+      explanation: '本句是典型的日语长修饰句（連体修飾節の重層）。核心主干是「〜のが感じられた」，主语「の」之前是一整个从句。从句内又嵌套：①「かけて積み重ねてきた」（历时累积）→ ②「諦めにも似た」（比喻修饰）→ ③「消えることのない」（否定修饰）→ ④「油と水のように」（比况状语）。每层修饰都在向外扩展名词的语义深度。',
+      g: {
+        0:{segs:[
+          {t:'彼女は何も言わなかったけれども、',r:'かのじょはなにもいわなかったけれども、',lit:'她虽然什么都没说，',ind:0,hard:false},
+          {t:'その静かなまなざしの中には、',r:'そのしずかなまなざしのなかには、',lit:'在那安静的目光中，',ind:0,hard:false},
+          {t:'長い年月をかけて積み重ねてきた諦めにも似た感情と、',r:'ながいねんげつをかけてつみかさねてきたあきらめにもにたかんじょうと、',lit:'一种像历经漫长岁月堆积而成的、近乎死心的情感，与',ind:0,hard:true,note:'「〜にも似た」= 仿佛…般的（N1书面）'},
+          {t:'それでもなお消えることのないかすかな希望とが、',r:'それでもなおきえることのないかすかなきぼうとが、',lit:'一份即便如此仍不消失的微弱希望，',ind:1,hard:true,note:'「ことのない」= 不会…的（否定定语）'},
+          {t:'まるで油と水のように混ざり合うことなく同居しているのが感じられた。',r:'まるであぶらとみずのようにまざりあうことなくどうきょしているのがかんじられた。',lit:'如同油与水般互不相融却又共存——这被感受到了。',ind:0,hard:true,note:'「まるで…のように」= 宛如（N2比况）'},
+        ]},
+        1:{segs:[
+          {t:'彼女は何も言わなかったけれども、',r:'かのじょはなにもいわなかったけれども、',lit:'她什么都没说，虽然如此，',ind:0,hard:false},
+          {t:'その静かなまなざしの中には、',r:'そのしずかなまなざしのなかには、',lit:'在那安静的目光之中，',ind:0,hard:false},
+          {t:'長い年月をかけて積み重ねてきた',r:'ながいねんげつをかけてつみかさねてきた',lit:'历经漫长岁月堆积而来的',ind:0,hard:true},
+          {t:'諦めにも似た感情と、',r:'あきらめにもにたかんじょうと、',lit:'近乎死心的感情，与',ind:0,hard:true},
+          {t:'それでもなお消えることのない',r:'それでもなおきえることのない',lit:'即便如此仍不消失的',ind:1,hard:true},
+          {t:'かすかな希望とが、',r:'かすかなきぼうとが、',lit:'微弱的希望，',ind:0,hard:false},
+          {t:'まるで油と水のように',r:'まるであぶらとみずのように',lit:'宛如油与水一般',ind:0,hard:true},
+          {t:'混ざり合うことなく同居しているのが感じられた。',r:'まざりあうことなくどうきょしているのがかんじられた。',lit:'互不相融却共存——这被感受到了。',ind:0,hard:true},
+        ]},
+        2:{segs:[
+          {t:'彼女は',r:'かのじょは',lit:'她（主题）',ind:0,hard:false},
+          {t:'何も言わなかったけれども、',r:'なにもいわなかったけれども、',lit:'什么都没说虽然，',ind:0,hard:false},
+          {t:'その静かなまなざしの中には、',r:'そのしずかなまなざしのなかには、',lit:'在那安静的目光中，',ind:0,hard:false},
+          {t:'長い年月をかけて',r:'ながいねんげつをかけて',lit:'花费漫长岁月',ind:0,hard:true},
+          {t:'積み重ねてきた',r:'つみかさねてきた',lit:'堆积过来的',ind:1,hard:true,note:'〜てきた=历时累积'},
+          {t:'諦めにも似た',r:'あきらめにもにた',lit:'近乎于死心的',ind:1,hard:true,note:'N1 にも似た=宛如/类似'},
+          {t:'感情と、',r:'かんじょうと、',lit:'感情（并列），',ind:0,hard:false},
+          {t:'それでもなお',r:'それでもなお',lit:'即便如此仍然',ind:0,hard:true},
+          {t:'消えることのない',r:'きえることのない',lit:'不消失的',ind:1,hard:true,note:'N2 ことのない=不会…的（否定定语）'},
+          {t:'かすかな希望とが、',r:'かすかなきぼうとが、',lit:'微弱的希望（并列），',ind:0,hard:false},
+          {t:'まるで',r:'まるで',lit:'宛如',ind:0,hard:true},
+          {t:'油と水のように',r:'あぶらとみずのように',lit:'油与水般',ind:0,hard:true,note:'N2 まるで…のように=宛如'},
+          {t:'混ざり合うことなく',r:'まざりあうことなく',lit:'不互相混合',ind:1,hard:true},
+          {t:'同居している',r:'どうきょしている',lit:'共存着',ind:1,hard:false},
+          {t:'のが感じられた。',r:'のがかんじられた。',lit:'（这）被感受到了。',ind:1,hard:true,note:'N2 のだ+被动=被感受到的归结'},
+        ]},
+      }
+    },
+  ]
+}
+
+};
+
+// ============================================================================
+// DATA MODEL — no title, no settings saved
+// ============================================================================
+const STORAGE_KEY = 'jp_reader_v4_records';
+
+function createRecord(id, sourceText, isFake) {
+  return {
+    id: id || ('rec_' + Date.now()),
+    sourceText: sourceText || '',
+    updatedAt: new Date().toISOString(),
+    isFake: !!isFake,
+  };
+}
+
+function getRecordLabel(record) {
+  const t = (record.sourceText || '').replace(/\s/g, '');
+  return t.slice(0, 24) + (t.length > 24 ? '…' : '') || '空记录';
+}
+
+// ============================================================================
+// STORAGE
+// ============================================================================
+function loadRecords() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch (e) { return []; }
+}
+function saveRecords(records) { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); }
+
+// ============================================================================
+// SESSION-ONLY DISPLAY SETTINGS
+// ============================================================================
+let displaySettings = {
+  granularity: 1,
+  viewMode: 'plugin',
+  transMode: 'paraphrase',
+  showRuby: true,
+  showHardWords: true,
+  showGrammar: true,
+};
+
+// ============================================================================
+// APP STATE
+// ============================================================================
+let appState = {
+  records: [],
+  activeRecordId: null,
+  autoSaveTimer: null,
+};
+
+function getActiveRecord() {
+  return appState.records.find(r => r.id === appState.activeRecordId) || null;
+}
+
+function getFakeData(record) {
+  if (!record || !record.isFake) return null;
+  const lookupId = record.fakeRef || record.id;
+  return FAKE_DB[lookupId] || null;
+}
+
+// ============================================================================
+// GRAMMAR MATCHING — find grammar points in text
+// ============================================================================
+function findGrammarMatches(text) {
+  const matches = [];
+  for (const g of GRAMMAR_DB) {
+    let idx = 0;
+    while (idx < text.length) {
+      const pos = text.indexOf(g.pattern, idx);
+      if (pos === -1) break;
+      // Don't overlap with existing matches
+      const overlaps = matches.some(m => pos < m.end && pos + g.pattern.length > m.start);
+      if (!overlaps) {
+        matches.push({ ...g, start: pos, end: pos + g.pattern.length });
+      }
+      idx = pos + 1;
+    }
+  }
+  matches.sort((a, b) => a.start - b.start);
+  return matches;
+}
+
+// ============================================================================
+// RENDER: Preview
+// ============================================================================
+function renderAnnotatedText(lineText, fullSentenceText, settings, allGrammarMatches) {
+  // For grammar highlighting: we need to annotate the text with grammar spans
+  // But we also need to handle ruby and hard words from segments.
+  // This function is called per-line, so we only care about grammar matches
+  // that overlap with this line's text range.
+  //
+  // Simplification: we pass the raw line text and wrap grammar patterns found in it.
+
+  if (!settings.showGrammar || !allGrammarMatches.length) {
+    return esc(lineText);
+  }
+
+  // Find grammar matches within this line
+  let result = '';
+  let cursor = 0;
+
+  // Use the matches from the full sentence — filter those that fall within this line
+  // But we don't have line offsets here. Simpler: re-scan this line.
+  const lineMatches = [];
+  for (const g of GRAMMAR_DB) {
+    let idx = 0;
+    while (idx < lineText.length) {
+      const pos = lineText.indexOf(g.pattern, idx);
+      if (pos === -1) break;
+      const overlaps = lineMatches.some(m => pos < m.end && pos + g.pattern.length > m.start);
+      if (!overlaps) {
+        lineMatches.push({ ...g, start: pos, end: pos + g.pattern.length });
+      }
+      idx = pos + 1;
+    }
+  }
+  lineMatches.sort((a, b) => a.start - b.start);
+
+  for (const m of lineMatches) {
+    if (m.start > cursor) {
+      result += esc(lineText.slice(cursor, m.start));
+    }
+    result += `<span class="grammar-hl ${m.level.toLowerCase()}" title="${esc(m.meaning + '：' + m.expl)}"><span class="grammar-tip">${esc(m.level + ' · ' + m.meaning)}</span>${esc(m.pattern)}</span>`;
+    cursor = m.end;
+  }
+  if (cursor < lineText.length) {
+    result += esc(lineText.slice(cursor));
+  }
+  return result;
+}
+
+function buildAnnotatedHTML(text, ruby, settings) {
+  if (!settings.showRuby) return esc(text);
+
+  // Find katakana words from dictionary within the text
+  const kataMatches = [];
+  for (const [kata, origin] of Object.entries(KATAKANA_DICT)) {
+    let idx = 0;
+    while (idx < text.length) {
+      const pos = text.indexOf(kata, idx);
+      if (pos === -1) break;
+      // No overlap
+      const overlaps = kataMatches.some(m => pos < m.end && pos + kata.length > m.start);
+      if (!overlaps) {
+        kataMatches.push({ word: kata, origin, start: pos, end: pos + kata.length });
+      }
+      idx = pos + 1;
+    }
+  }
+  kataMatches.sort((a, b) => a.start - b.start);
+
+  if (!kataMatches.length && hasKanji(text) && ruby && ruby !== text) {
+    // Pure kanji text → wrap with ruby
+    return `<ruby>${esc(text)}<rt>${esc(ruby)}</rt></ruby>`;
+  }
+  if (!kataMatches.length) return esc(text);
+
+  // Build text with inline katakana annotations
+  let result = '';
+  let cursor = 0;
+  for (const m of kataMatches) {
+    if (m.start > cursor) {
+      const before = text.slice(cursor, m.start);
+      if (hasKanji(before) && ruby) {
+        // Try to match ruby — for simplicity, use ruby on the whole pre-text
+        // Actually, for mixed segments, just escape non-katakana parts
+        result += esc(before);
+      } else {
+        result += esc(before);
+      }
+    }
+    result += `<span class="katakana-wrap"><span class="katakana-origin">${esc(m.origin)}</span>${esc(m.word)}</span>`;
+    cursor = m.end;
+  }
+  if (cursor < text.length) {
+    result += esc(text.slice(cursor));
+  }
+  return result;
+}
+
+function renderReadingArea(fakeData, settings) {
+  if (!fakeData || !fakeData.sentences) {
+    return '<div class="sentence-block"><div class="ja-line" style="color:var(--text-tertiary);">该记录没有预设翻译数据</div><div class="explain-text">原型阶段仅预设例句包含分段翻译。可粘贴其他日语文本查看原文排版效果。</div></div>';
+  }
+
+  let html = '';
+  const g = settings.granularity;
+  const showLiteral = (settings.transMode === 'all' || settings.transMode === 'literal');
+  const showParaphrase = (settings.transMode === 'all' || settings.transMode === 'sentence' || settings.transMode === 'paraphrase');
+  const showExplanation = (settings.transMode === 'all' || settings.transMode === 'sentence');
+
+  for (const sent of fakeData.sentences) {
+    html += '<div class="sentence-block">';
+
+    const segData = (sent.g && sent.g[g]) ? sent.g[g] : (sent.g ? sent.g[1] : null);
+    const segs = segData ? segData.segs : [];
+    if (!segs.length) { html += '</div>'; continue; }
+
+    // Grammar matches for the full sentence (for highlighting)
+    const grammarMatches = settings.showGrammar ? findGrammarMatches(sent.japanese) : [];
+
+    // Group segments into visual lines by indent changes
+    const lines = [];
+    let curLine = [];
+    let prevIndent = -1;
+
+    for (const seg of segs) {
+      const indent = seg.ind || 0;
+      if (curLine.length > 0 && indent !== prevIndent) {
+        lines.push({ segs: curLine, indent: curLine[0].ind || 0 });
+        curLine = [];
+      }
+      curLine.push(seg);
+      prevIndent = indent;
+    }
+    if (curLine.length > 0) {
+      lines.push({ segs: curLine, indent: curLine[0].ind || 0 });
+    }
+
+    // Render each line
+    for (const line of lines) {
+      const lineIndent = line.indent;
+
+      // Japanese original line
+      html += '<div class="ja-line">';
+      if (lineIndent > 0) {
+        html += `<span class="indent-marker">${'┗'.repeat(lineIndent)}</span>`;
+      }
+      for (const seg of line.segs) {
+        const isHard = seg.hard && settings.showHardWords;
+        const segText = seg.t;
+        const segRuby = seg.r;
+
+        // Build annotated inner HTML with katakana + ruby support
+        let inner = buildAnnotatedHTML(segText, segRuby, settings);
+
+        if (isHard) {
+          html += `<span class="hard-word"${seg.note ? ` title="${esc(seg.note)}"` : ''}>${inner}</span>`;
+        } else {
+          html += inner;
+        }
+      }
+      html += '</div>';
+
+      // Literal translation line
+      if (showLiteral) {
+        html += '<div class="lit-line">';
+        if (lineIndent > 0) {
+          html += `<span class="indent-marker">${'┗'.repeat(lineIndent)}</span>`;
+        }
+        for (let i = 0; i < line.segs.length; i++) {
+          html += esc(line.segs[i].lit);
+          if (i < line.segs.length - 1) html += ' · ';
+        }
+        html += '</div>';
+      }
+    }
+
+    // Paraphrase
+    if (showParaphrase) {
+      html += `<div class="para-text">${esc(sent.paraphrase)}</div>`;
+    }
+
+    // Explanation
+    if (showExplanation && sent.explanation) {
+      html += `<div class="explain-text">${esc(sent.explanation)}</div>`;
+    }
+
+    html += '</div>'; // .sentence-block
+  }
+
+  return html;
+}
+
+// ============================================================================
+// GRAMMAR LIST — collect all unique grammar points used in the text
+// ============================================================================
+function renderGrammarList(fakeData) {
+  if (!fakeData || !fakeData.sentences) return '';
+
+  // Collect all text from all sentences
+  const fullText = fakeData.sentences.map(s => s.japanese).join('');
+  const matches = findGrammarMatches(fullText);
+
+  // Deduplicate by pattern
+  const seen = new Set();
+  const unique = [];
+  for (const m of matches) {
+    if (!seen.has(m.pattern)) {
+      seen.add(m.pattern);
+      unique.push(m);
+    }
+  }
+
+  if (!unique.length) return '';
+
+  // Sort by level then pattern
+  unique.sort((a, b) => {
+    if (a.level !== b.level) return a.level === 'N2' ? -1 : 1;
+    return a.pattern.length - b.pattern.length;
+  });
+
+  let html = '<h4>📚 语法难点 <span class="grammar-count">(' + unique.length + ' 项)</span></h4>';
+  html += '<div class="grammar-list">';
+  for (const g of unique) {
+    html += `<span class="grammar-tag ${g.level.toLowerCase()}" title="${esc(g.expl)}"><span class="grammar-pattern">${esc(g.pattern)}</span><span class="grammar-meaning">${esc(g.meaning)}</span></span>`;
+  }
+  html += '</div>';
+
+  return html;
+}
+
+function esc(str) {
+  const div = document.createElement('div');
+  div.textContent = str || '';
+  return div.innerHTML;
+}
+
+// ============================================================================
+// UI: RECORD LIST
+// ============================================================================
+function renderRecordList() {
+  const list = document.getElementById('recordList');
+  const records = appState.records;
+
+  if (records.length === 0) {
+    list.innerHTML = `<div class="empty-state">暂无记录<br>点击「+ 新建」创建一条</div>`;
+  } else {
+    list.innerHTML = records
+      .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+      .map(r => {
+        const activeClass = r.id === appState.activeRecordId ? ' active' : '';
+        const label = getRecordLabel(r);
+        const date = formatDate(r.updatedAt);
+        const chars = (r.sourceText || '').length;
+        const fakeTag = r.isFake ? ' <span style="font-size:10px;color:var(--accent);font-weight:500;">预设</span>' : '';
+        return `<li class="record-item${activeClass}" data-id="${r.id}">
+          <button class="record-delete" data-action="delete" data-id="${r.id}" title="删除">×</button>
+          <div class="record-preview">${esc(label)}${fakeTag}</div>
+          <div class="record-meta">${chars} 字 · ${date}</div></li>`;
+      })
+      .join('');
+  }
+
+  updateStatsBar();
+
+  list.querySelectorAll('.record-item').forEach(item => {
+    item.addEventListener('click', (e) => {
+      if (e.target.closest('[data-action="delete"]')) return;
+      selectRecord(item.dataset.id);
+    });
+  });
+  list.querySelectorAll('.record-delete').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      deleteRecord(btn.dataset.id);
+    });
+  });
+}
+
+function updateStatsBar() {
+  const bar = document.getElementById('statsBar');
+  const total = appState.records.length;
+  const fakeCount = appState.records.filter(r => r.isFake).length;
+  bar.textContent = `${total} 条记录 · ${fakeCount} 预设`;
+}
+
+function formatDate(isoStr) {
+  const d = new Date(isoStr);
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mi = String(d.getMinutes()).padStart(2, '0');
+  return `${mm}/${dd} ${hh}:${mi}`;
+}
+
+// ============================================================================
+// UI: CENTER PANEL
+// ============================================================================
+function loadRecordToForm(record) {
+  document.getElementById('inputText').value = record.sourceText || '';
+  updateCharCount();
+}
+
+function updateCharCount() {
+  const len = document.getElementById('inputText').value.length;
+  document.getElementById('charCount').textContent = `${len} 字`;
+}
+
+// ============================================================================
+// PREVIEW RENDERING
+// ============================================================================
+function renderPreview() {
+  const record = getActiveRecord();
+  const previewCard = document.getElementById('previewCard');
+  const noSelection = document.getElementById('noSelection');
+  const grammarSection = document.getElementById('grammarSection');
+
+  if (!record) {
+    previewCard.style.display = 'none';
+    noSelection.style.display = 'flex';
+    grammarSection.style.display = 'none';
+    return;
+  }
+
+  noSelection.style.display = 'none';
+  previewCard.style.display = 'block';
+
+  document.getElementById('previewMeta').textContent = formatDate(record.updatedAt);
+
+  const readingArea = document.getElementById('readingArea');
+  const fakeData = getFakeData(record);
+
+  let contentHtml = '';
+
+  if (fakeData) {
+    contentHtml = renderReadingArea(fakeData, displaySettings);
+    // Grammar list
+    if (displaySettings.showGrammar) {
+      const grammarHtml = renderGrammarList(fakeData);
+      if (grammarHtml) {
+        grammarSection.innerHTML = grammarHtml;
+        grammarSection.style.display = 'block';
+      } else {
+        grammarSection.style.display = 'none';
+      }
+    } else {
+      grammarSection.style.display = 'none';
+    }
+  } else if (record.sourceText) {
+    contentHtml = '<div class="sentence-block">';
+    contentHtml += `<div class="ja-line">${esc(record.sourceText)}</div>`;
+    contentHtml += '<div class="explain-text">此为用户自建记录，不含预设翻译数据。预设例句（标记为"预设"）包含分段直译、整句意译、差异解释和语法难点。</div>';
+    contentHtml += '</div>';
+    grammarSection.style.display = 'none';
+  } else {
+    contentHtml = '<div class="ja-line" style="color:var(--text-tertiary);text-align:center;padding:32px;">暂无内容</div>';
+    grammarSection.style.display = 'none';
+  }
+
+  readingArea.innerHTML = contentHtml;
+  readingArea.className = 'reading-area';
+  readingArea.classList.add(`view-${displaySettings.viewMode}`);
+}
+
+// ============================================================================
+// AUTO-SAVE
+// ============================================================================
+function scheduleAutoSave() {
+  if (appState.autoSaveTimer) clearTimeout(appState.autoSaveTimer);
+  const indicator = document.getElementById('autoSaveIndicator');
+  indicator.textContent = '⏳ 即将自动保存…';
+  indicator.className = 'auto-save-indicator saving';
+  appState.autoSaveTimer = setTimeout(() => { doAutoSave(); }, 800);
+}
+
+function doAutoSave() {
+  const record = getActiveRecord();
+  if (!record) return;
+  const newText = document.getElementById('inputText').value;
+  if (record.sourceText === newText) {
+    document.getElementById('autoSaveIndicator').textContent = '✓ 已是最新';
+    document.getElementById('autoSaveIndicator').className = 'auto-save-indicator saved';
+    return;
+  }
+  record.sourceText = newText;
+  record.updatedAt = new Date().toISOString();
+  saveRecords(appState.records);
+  document.getElementById('autoSaveIndicator').textContent = '✓ 已自动保存';
+  document.getElementById('autoSaveIndicator').className = 'auto-save-indicator saved';
+  renderRecordList();
+  renderPreview();
+  setTimeout(() => {
+    document.getElementById('autoSaveIndicator').textContent = '✓ 自动保存中';
+    document.getElementById('autoSaveIndicator').className = 'auto-save-indicator saved';
+  }, 2000);
+}
+
+// ============================================================================
+// ACTIONS
+// ============================================================================
+function selectRecord(id) {
+  if (appState.activeRecordId && appState.activeRecordId !== id) { doAutoSave(); }
+  appState.activeRecordId = id;
+  const record = getActiveRecord();
+  if (record) { loadRecordToForm(record); }
+  renderRecordList();
+  renderPreview();
+}
+
+function createNewRecord() {
+  doAutoSave();
+  const record = createRecord(null, '', false);
+  appState.records.unshift(record);
+  saveRecords(appState.records);
+  appState.activeRecordId = record.id;
+  loadRecordToForm(record);
+  renderRecordList();
+  renderPreview();
+  document.getElementById('inputText').focus();
+  showToast('新记录已创建');
+}
+
+function deleteRecord(id) {
+  const record = appState.records.find(r => r.id === id);
+  if (!record) return;
+  if (record.isFake) { showToast('预设例句不可删除'); return; }
+  if (!confirm('删除此记录？')) return;
+  appState.records = appState.records.filter(r => r.id !== id);
+  saveRecords(appState.records);
+  if (appState.activeRecordId === id) {
+    appState.activeRecordId = appState.records.length > 0 ? appState.records[0].id : null;
+    const active = getActiveRecord();
+    if (active) loadRecordToForm(active);
+    else { document.getElementById('inputText').value = ''; updateCharCount(); }
+  }
+  renderRecordList();
+  renderPreview();
+  showToast('记录已删除');
+}
+
+function clearAllRecords() {
+  const userRecords = appState.records.filter(r => !r.isFake);
+  if (userRecords.length === 0) { showToast('没有可清空的用户记录'); return; }
+  if (!confirm(`删除全部 ${userRecords.length} 条用户记录？预设例句不受影响。`)) return;
+  appState.records = appState.records.filter(r => r.isFake);
+  saveRecords(appState.records);
+  if (!appState.records.find(r => r.id === appState.activeRecordId)) {
+    appState.activeRecordId = appState.records.length > 0 ? appState.records[0].id : null;
+    const active = getActiveRecord();
+    if (active) loadRecordToForm(active);
+    else { document.getElementById('inputText').value = ''; updateCharCount(); }
+  }
+  renderRecordList();
+  renderPreview();
+  showToast('用户记录已清空');
+}
+
+function showToast(message) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 2000);
+}
+
+// ============================================================================
+// RESIZE HANDLE
+// ============================================================================
+function initResizeHandle() {
+  const handle = document.getElementById('resizeHandle');
+  const rightPanel = document.getElementById('previewPanel');
+  let dragging = false, startX = 0, startWidth = 0;
+
+  handle.addEventListener('mousedown', (e) => {
+    dragging = true; startX = e.clientX; startWidth = rightPanel.offsetWidth;
+    handle.classList.add('active');
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    e.preventDefault();
+  });
+  document.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    const delta = startX - e.clientX;
+    const newWidth = Math.max(400, Math.min(1200, startWidth + delta));
+    rightPanel.style.flex = 'none';
+    rightPanel.style.width = newWidth + 'px';
+  });
+  document.addEventListener('mouseup', () => {
+    if (!dragging) return;
+    dragging = false;
+    handle.classList.remove('active');
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+  });
+}
+
+// ============================================================================
+// EVENT BINDINGS
+// ============================================================================
+function bindEvents() {
+  document.getElementById('btnNew').addEventListener('click', createNewRecord);
+  document.getElementById('btnClearAll').addEventListener('click', clearAllRecords);
+
+  const inputText = document.getElementById('inputText');
+  inputText.addEventListener('input', () => {
+    updateCharCount();
+    scheduleAutoSave();
+    livePreview();
+  });
+
+  document.getElementById('granularity').addEventListener('input', function() {
+    displaySettings.granularity = parseInt(this.value);
+    renderPreview();
+  });
+  document.getElementById('toggleRuby').addEventListener('change', function() {
+    displaySettings.showRuby = this.checked;
+    renderPreview();
+  });
+  document.getElementById('toggleHardWords').addEventListener('change', function() {
+    displaySettings.showHardWords = this.checked;
+    renderPreview();
+  });
+  document.getElementById('toggleGrammar').addEventListener('change', function() {
+    displaySettings.showGrammar = this.checked;
+    renderPreview();
+  });
+
+  document.querySelectorAll('.btn-group-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const group = this.parentElement;
+      group.querySelectorAll('.btn-group-btn').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      if (group.id === 'viewModeGroup') {
+        displaySettings.viewMode = this.dataset.mode;
+      } else if (group.id === 'transModeGroup') {
+        displaySettings.transMode = this.dataset.mode;
+      }
+      renderPreview();
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); doAutoSave(); showToast('已保存 ✓'); }
+  });
+}
+
+function livePreview() {
+  const record = getActiveRecord();
+  if (!record) return;
+  const tempRec = { ...record, sourceText: document.getElementById('inputText').value };
+  const origIdx = appState.records.findIndex(r => r.id === record.id);
+  if (origIdx >= 0) {
+    appState.records[origIdx] = tempRec;
+    renderPreview();
+    appState.records[origIdx] = record;
+  }
+}
+
+// ============================================================================
+// INIT
+// ============================================================================
+function init() {
+  let records = loadRecords();
+
+  const fakeIds = ['example_1','example_2','example_3','example_4','example_5','example_6'];
+  for (const fid of fakeIds) {
+    if (!records.find(r => r.id === fid)) {
+      const ex = FAKE_DB[fid];
+      records.push(createRecord(fid, ex.fullText, true));
+    }
+  }
+  saveRecords(records);
+  appState.records = records;
+
+  renderRecordList();
+
+  if (appState.records.length > 0) {
+    appState.activeRecordId = appState.records[0].id;
+    loadRecordToForm(appState.records[0]);
+    renderRecordList();
+    renderPreview();
+  }
+
+  bindEvents();
+  initResizeHandle();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+
+</body>
+</html>
