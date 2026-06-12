@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:280px;padding:16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:#fff;color:#2c2a27;font-size:13px}
+h2{font-size:15px;margin-bottom:2px}
+.sub{font-size:11px;color:#9c9790;margin-bottom:14px}
+.btn{width:100%;padding:10px;border:none;border-radius:8px;font-size:13px;cursor:pointer;font-family:inherit;margin-bottom:10px;font-weight:600}
+.btn-primary{background:#4a6741;color:#fff}
+.btn-primary:hover{opacity:0.9}
+.btn-secondary{background:#f0eeec;color:#6b6762}
+.row{display:flex;align-items:center;justify-content:space-between;padding:4px 0}
+.row label{font-size:12px;color:#6b6762}
+.slider{margin:4px 0 8px}
+.slider input{width:100%;-webkit-appearance:none;height:3px;background:#e5e3e0;border-radius:2px;outline:none}
+.slider input::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#4a6741;cursor:pointer;border:2px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,0.1)}
+.labels{display:flex;justify-content:space-between;font-size:9px;color:#b8b3ab}
+.toggle{position:relative;width:34px;height:18px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:#e5e3e0;border-radius:9px;transition:0.15s}
+.toggle-slider::before{content:'';position:absolute;width:14px;height:14px;left:2px;bottom:2px;background:#fff;border-radius:50%;transition:0.15s}
+.toggle input:checked+.toggle-slider{background:#4a6741}
+.toggle input:checked+.toggle-slider::before{transform:translateX(16px)}
+.status{text-align:center;font-size:11px;color:#9c9790;margin-top:8px;min-height:16px}
+</style>
+</head>
+<body>
+<h2>読解ブースト</h2>
+<div class="sub">Ctrl+Alt 長押し → 文字块をクリック</div>
+
+<button class="btn btn-primary" id="enhanceBtn">🔍 增强当前选中文本</button>
+
+<div style="margin:12px 0;border-top:1px solid #f0eeec"></div>
+
+<div class="row"><label>🔀 颗粒度</label></div>
+<div class="slider">
+  <input type="range" id="granularity" min="0" max="2" value="1" step="1">
+  <div class="labels"><span>少拆</span><span>平衡</span><span>多拆</span></div>
+</div>
+
+<div class="row">
+  <label>注音（ルビ）</label>
+  <label class="toggle"><input type="checkbox" id="ruby" checked><span class="toggle-slider"></span></label>
+</div>
+<div class="row">
+  <label>语法高亮</label>
+  <label class="toggle"><input type="checkbox" id="grammar" checked><span class="toggle-slider"></span></label>
+</div>
+
+<div class="status" id="status"></div>
+
+<script src="popup.js"></script>
+</body>
+</html>

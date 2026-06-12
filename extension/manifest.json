@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "読解ブースト",
+  "version": "0.1.0",
+  "description": "日语阅读增强 — 框选任意网页上的日语文本，即时注音、翻译与语法拆解",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["<all_urls>"],
+  "action": {
+    "default_title": "読解ブースト — 增强选中文本",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "content_scripts": [{
+    "matches": ["<all_urls>"],
+    "js": ["kanji-yomi.js", "content.js"],
+    "css": ["enhance.css"],
+    "run_at": "document_end"
+  }],
+  "web_accessible_resources": [{
+    "resources": ["enhance.css"],
+    "matches": ["<all_urls>"]
+  }]
+}

@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ある日の思索 — 日本語ブログ</title>
+<style>
+/* ====== Reset & Blog Base ====== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Yu Mincho','Hiragino Mincho ProN','MS Mincho','Noto Serif JP',serif;
+  background:#fdfcf9; color:#2c2a27; line-height:1.85;
+  min-height:100vh;
+}
+a{color:#4a6741;text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* ====== Blog Header ====== */
+.blog-header{
+  max-width:720px; margin:0 auto; padding:48px 24px 32px;
+  border-bottom:1px solid #e8e5df;
+}
+.blog-title{font-size:28px;font-weight:600;letter-spacing:0.02em;margin-bottom:6px}
+.blog-subtitle{font-size:14px;color:#9c9790}
+
+/* ====== Blog Nav ====== */
+.blog-nav{
+  max-width:720px; margin:0 auto; padding:14px 24px;
+  display:flex; gap:24px; font-size:14px;
+}
+.blog-nav a{color:#6b6762}
+.blog-nav a:hover{color:#2c2a27}
+
+/* ====== Blog Main ====== */
+.blog-main{
+  max-width:720px; margin:0 auto; padding:0 24px 80px;
+}
+.blog-article{
+  margin-bottom:56px; padding-top:32px;
+}
+.blog-article:first-of-type{border-top:1px solid #f0eeec}
+.blog-article+.blog-article{border-top:1px solid #f0eeec}
+
+.article-date{font-size:12px;color:#b8b3ab;margin-bottom:6px}
+.article-title{font-size:22px;font-weight:600;margin-bottom:20px;line-height:1.4}
+.article-body p{
+  margin-bottom:18px; font-size:17px; line-height:2;
+  text-align:justify;
+}
+
+/* ====== ENHANCEMENT MODE ====== */
+
+/* Cursor states — enhance mode highlights any text block */
+body.enhance-mode{cursor:cell}
+body.enhance-mode p,
+body.enhance-mode h2,
+body.enhance-mode h3,
+body.enhance-mode .blog-title,
+body.enhance-mode .blog-subtitle,
+body.enhance-mode .article-title{cursor:pointer;transition:background 0.12s,outline 0.12s;border-radius:4px}
+body.enhance-mode p:hover,
+body.enhance-mode h2:hover,
+body.enhance-mode h3:hover,
+body.enhance-mode .blog-title:hover,
+body.enhance-mode .blog-subtitle:hover,
+body.enhance-mode .article-title:hover{background:#fefdf7;outline:1px dashed #4a6741;outline-offset:4px}
+body.enhance-mode p.enhance-target,
+body.enhance-mode h2.enhance-target{background:#fefdf7;outline:2px dashed #4a6741;outline-offset:4px}
+
+/* Enhanced paragraph */
+.enhanced{
+  background:#fdfcf7;
+  padding:10px 14px; margin:-10px -14px 18px;
+  border-radius:8px;
+  border:1px solid #ece8df;
+  position:relative;
+}
+.enhanced::before{
+  content:'🔍 読解ブースト';
+  display:block; font-size:11px; font-weight:600;
+  color:var(--accent,#4a6741); margin-bottom:8px;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif;
+}
+
+/* Ruby */
+.enhanced ruby{ruby-align:center}
+.enhanced rt{
+  font-size:0.5em; color:#9c9790;
+  font-family:'Yu Gothic','Hiragino Kaku Gothic ProN','Meiryo',sans-serif;
+  pointer-events:none;
+}
+
+/* Hard word */
+.enhanced .hard-word{
+  text-decoration:underline; text-decoration-style:dotted;
+  text-decoration-color:#c9b99a; text-underline-offset:3px; cursor:help;
+}
+
+/* Literal line */
+.lit-row{
+  font-family:'Noto Serif SC','STSong','SimSun',serif;
+  font-size:13px; color:#5f5a53; line-height:1.55; margin-top:2px;
+}
+.lit-sep{opacity:0.4}
+
+/* Grammar inline */
+.grammar-hl{
+  text-decoration:underline; text-decoration-style:dotted;
+  text-underline-offset:3px; cursor:pointer;
+}
+.grammar-hl.n2{text-decoration-color:#6b8da8}
+.grammar-hl.n1{text-decoration-color:#c08850}
+
+/* ====== FLOATING CONTROL PANEL (bottom-right) ====== */
+.enhance-panel{
+  position:fixed; bottom:24px; right:24px;
+  width:300px; max-height:70vh;
+  background:#fff; border-radius:14px;
+  box-shadow:0 6px 32px rgba(0,0,0,0.14);
+  z-index:1000; padding:20px 22px;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  transform:translateY(120%); transition:transform 0.3s cubic-bezier(0.22,0.61,0.36,1);
+  overflow-y:auto;
+}
+.enhance-panel.show{transform:translateY(0)}
+
+.enhance-panel h3{
+  font-size:15px; font-weight:600; color:#2c2a27;
+  margin-bottom:4px;
+}
+.enhance-panel .panel-subtitle{
+  font-size:11px; color:#9c9790; margin-bottom:20px;
+}
+
+.enhance-panel label{
+  display:block; font-size:12px; font-weight:600;
+  color:#6b6762; margin-bottom:4px; letter-spacing:0.02em;
+}
+.enhance-panel input[type=range]{
+  width:100%; -webkit-appearance:none; height:4px;
+  background:#e5e3e0; border-radius:2px; outline:none; margin-bottom:6px;
+}
+.enhance-panel input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none; width:14px;height:14px;
+  border-radius:50%;background:#4a6741;cursor:pointer;border:2px solid #fff;
+  box-shadow:0 1px 2px rgba(0,0,0,0.1);
+}
+.range-labels{display:flex;justify-content:space-between;font-size:10px;color:#b8b3ab;margin-bottom:16px}
+
+.panel-group{margin-bottom:16px}
+.panel-btn-group{display:flex;gap:3px}
+.panel-btn{
+  flex:1;padding:6px 4px;font-size:10px;text-align:center;
+  border:1px solid #e5e3e0;background:#fff;border-radius:6px;
+  cursor:pointer;color:#6b6762;transition:all 0.12s;
+}
+.panel-btn:hover{background:#f9f8f7}
+.panel-btn.active{background:#e8efe4;border-color:#4a6741;color:#4a6741;font-weight:600}
+
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:4px 0}
+.toggle-row span{font-size:13px;color:#2c2a27}
+.toggle-switch{position:relative;width:36px;height:20px}
+.toggle-switch input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:#e5e3e0;border-radius:10px;transition:0.15s}
+.toggle-slider::before{content:'';position:absolute;width:16px;height:16px;left:2px;bottom:2px;background:#fff;border-radius:50%;transition:0.15s}
+.toggle-switch input:checked+.toggle-slider{background:#4a6741}
+.toggle-switch input:checked+.toggle-slider::before{transform:translateX(16px)}
+
+.panel-close-btn{
+  width:100%;padding:10px;margin-top:20px;
+  background:#4a6741;color:#fff;border:none;border-radius:8px;
+  font-size:13px;cursor:pointer;font-family:inherit;
+  transition:opacity 0.15s;
+}
+.panel-close-btn:hover{opacity:0.9}
+
+/* Mode indicator */
+.mode-indicator{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:#3a3632;color:#f5f3ef;
+  padding:8px 18px;border-radius:20px;font-size:13px;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif;
+  z-index:999; pointer-events:none; opacity:0; transition:opacity 0.2s;
+}
+.mode-indicator.show{opacity:1}
+
+/* No overlay — panel floats without blocking reading */
+
+/* ====== RESPONSIVE ====== */
+@media(max-width:800px){
+  .blog-header,.blog-nav,.blog-main{max-width:100%}
+  .enhance-panel{width:calc(100vw - 16px);right:8px;bottom:8px}
+}
+
+/* ====== Footer ====== */
+.blog-footer{
+  max-width:720px; margin:0 auto; padding:24px;
+  text-align:center; font-size:12px; color:#b8b3ab;
+  border-top:1px solid #f0eeec;
+}
+</style>
+</head>
+<body>
+
+<!-- ====== BLOG CONTENT ====== -->
+<header class="blog-header">
+  <div class="blog-title">ある日の思索</div>
+  <div class="blog-subtitle">日々の気づきを、ことばに。</div>
+</header>
+
+<nav class="blog-nav">
+  <a href="#">ホーム</a>
+  <a href="#">エッセイ</a>
+  <a href="#">読書録</a>
+  <a href="#">about</a>
+  <a href="prototype.html" style="margin-left:auto;font-weight:600;color:#4a6741;background:#e8efe4;padding:4px 12px;border-radius:14px;font-size:13px" title="打开阅读增强工具完整版">🔧 読解ブースト</a>
+</nav>
+
+<main class="blog-main">
+
+  <!-- Article 1 -->
+  <article class="blog-article">
+    <div class="article-date">2026年6月8日</div>
+    <h2 class="article-title">梅雨入りの朝に</h2>
+    <div class="article-body">
+      <p class="enhanceable">東京は先週末に梅雨入りした。毎年この時期になると、空気が重くなり、街全体がしっとりとしたヴェールに包まれる。私はどちらかと言えばこの季節が好きだ。雨音を聞きながら本を読む時間は、何ものにも代えがたい。</p>
+      <p class="enhanceable">今朝は特に激しい雨だった。駅までの道すがら、傘を差していても足元が濡れてしまう。しかし、ふと顔を上げると、紫陽花が雨に打たれながらも鮮やかに咲いているのが目に入った。あの花は、雨が降れば降るほど美しさを増すように思える。</p>
+      <p class="enhanceable">私はといえば、雨の日は決まって昔のことを思い出す。学生時代、同じように雨の降る日に図書館で出会った一冊の小説が、今の私の仕事の原点になっている。偶然のような必然のような、そんな一日が、人生の分岐点になることがある。だからこそ、雨の日を恨めしく思うのはやめにしたのだ。</p>
+    </div>
+  </article>
+
+  <!-- Article 2 -->
+  <article class="blog-article">
+    <div class="article-date">2026年5月30日</div>
+    <h2 class="article-title">喫茶店のマスターが教えてくれたこと</h2>
+    <div class="article-body">
+      <p class="enhanceable">駅前の小さな喫茶店に通い始めて、もう三年になる。マスターは無口だけれども、コーヒーを淹れる姿には無駄がない。まるで一つの儀式のように、豆を挽き、湯を注ぎ、静かに抽出する。その一連の動作を見ているだけで、不思議と心が落ち着くのだ。</p>
+      <p class="enhanceable">先日、思い切って「美味しいコーヒーの秘訣は何ですか」と尋ねてみた。マスターは少し考えてから、「焦らないこと」とだけ答えた。それ以上は何も言わなかった。けれども、その短い言葉の中には、長い年月をかけて積み重ねてきた確かな哲学が感じられた。</p>
+    </div>
+  </article>
+
+  <!-- Article 3 -->
+  <article class="blog-article">
+    <div class="article-date">2026年5月22日</div>
+    <h2 class="article-title">デジタル時代の読書について</h2>
+    <div class="article-body">
+      <p class="enhanceable">近年、電子書籍の普及に伴って、紙の本を読む機会が減ったという声をよく耳にする。確かに、持ち運びの便利さや検索機能を考えれば、デジタルには大きな利点がある。一方で、紙の本には紙の本にしかない魅力があることもまた事実だ。ページをめくる感触、インクの匂い、本棚に並べられた背表紙の風景——そういったものは、読書体験の一部を形作っている。</p>
+      <p class="enhanceable">私自身はといえば、使い分けを心がけている。仕事の資料や専門書はデジタルで、小説やエッセイは紙で読む。それは単なる懐古趣味ではなく、読む目的によって最適な媒体が異なるという、ごく当たり前の考え方に過ぎない。大切なのは、何を読むかではなく、どう読むか——その姿勢なのかもしれない。</p>
+    </div>
+  </article>
+
+</main>
+
+<footer class="blog-footer">
+  © 2026 ある日の思索 · Powered by 読解ブースト
+</footer>
+
+<!-- ====== FLOATING CONTROL PANEL (bottom-right) ====== -->
+<aside class="enhance-panel" id="enhancePanel">
+  <h3>読解ブースト</h3>
+  <div class="panel-subtitle">Ctrl+Alt 長押し→任意の文字ブロックをクリック</div>
+
+  <div class="panel-group">
+    <label>🔀 顆粒度（破碎程度）</label>
+    <input type="range" id="granularitySlider" min="0" max="2" value="1" step="1">
+    <div class="range-labels"><span>少拆</span><span>平衡</span><span>多拆</span></div>
+  </div>
+
+  <div class="panel-group">
+    <label>📖 表示モード</label>
+    <div class="panel-btn-group" id="viewModeBtns">
+      <button class="panel-btn active" data-mode="plugin">插件式</button>
+      <button class="panel-btn" data-mode="continuous">紧凑式</button>
+      <button class="panel-btn" data-mode="study">学习式</button>
+    </div>
+  </div>
+
+  <div class="panel-group">
+    <label>🌐 翻訳表示</label>
+    <div class="panel-btn-group" id="transModeBtns">
+      <button class="panel-btn" data-mode="all">全部</button>
+      <button class="panel-btn" data-mode="sentence">分句</button>
+      <button class="panel-btn" data-mode="literal">直译</button>
+      <button class="panel-btn active" data-mode="paraphrase">意译</button>
+    </div>
+  </div>
+
+  <div class="panel-group">
+    <div class="toggle-row">
+      <span>注音（ルビ）</span>
+      <label class="toggle-switch"><input type="checkbox" id="toggleRuby" checked><span class="toggle-slider"></span></label>
+    </div>
+    <div class="toggle-row">
+      <span>難詞マーク</span>
+      <label class="toggle-switch"><input type="checkbox" id="toggleHard" checked><span class="toggle-slider"></span></label>
+    </div>
+    <div class="toggle-row">
+      <span>文法ハイライト</span>
+      <label class="toggle-switch"><input type="checkbox" id="toggleGrammar" checked><span class="toggle-slider"></span></label>
+    </div>
+  </div>
+
+  <button class="panel-close-btn" id="closeEnhance">✕ 閉じる（原文に戻す）</button>
+</aside>
+
+<!-- Mode indicator -->
+<div class="mode-indicator" id="modeIndicator">Ctrl+Alt を押しながら段落をクリック → 読解モード起動</div>
+
+<script>
+// ============================================================================
+// KANJI READING DICT (same as prototype)
+// ============================================================================
+const KANJI_YOMI = {
+'日':'に','本':'ほん','語':'ご','勉':'べん','強':'きょう','感':'かん','特':'とく','長':'なが',
+'文':'ぶん','章':'しょう','読':'よ','区':'く','切':'ぎ','慣':'な','言':'こと','葉':'ば',
+'繋':'つな','見':'み','楽':'たの','深':'ふか','理':'り','解':'かい','十':'じゅう','分':'ぶん',
+'東':'とう','京':'きょう','夏':'なつ','蒸':'む','暑':'あつ','梅':'つ','雨':'ゆ','時':'じ',
+'期':'き','毎':'まい','降':'ふ','続':'つづ','天':'てん','気':'き','予':'よ','報':'ほう',
+'傘':'かさ','必':'ひつ','要':'よう','空':'そら','格':'かく','別':'べつ','美':'うつく',
+'駅':'えき','前':'まえ','小':'ちい','喫':'きつ','茶':'さ','店':'てん','静':'しず',
+'落':'お','着':'つ','雰':'ふん','囲':'い','無':'む','口':'くち','姿':'すがた',
+'駄':'だ','常':'じょう','連':'れん','客':'きゃく','大':'だい','間':'かん',
+'誰':'だれ','考':'かんが','事':'こと','先':'せん','会':'かい','議':'ぎ',
+'新':'あたら','様':'さま','意':'い','見':'けん','出':'だ','賛':'さん','成':'せい',
+'声':'こえ','多':'おお','一':'いつ','方':'ほう','予':'よ','算':'さん','面':'めん',
+'指':'し','摘':'てき','最':'さい','終':'しゅう','来':'らい','月':'げつ',
+'詳':'しょう','細':'さい','計':'けい','画':'かく','立':'た','全':'ぜん','員':'いん',
+'合':'ごう','年':'ねん','化':'か','進':'しん','展':'てん','伴':'ともな',
+'企':'き','業':'ぎょう','取':'と','扱':'あつか','量':'りょう','爆':'ばく','発':'はつ',
+'増':'ぞう','加':'か','比':'ひ','例':'れい','情':'じょう','報':'ほう','漏':'ろう',
+'洩':'えい','高':'たか','対':'たい','策':'さく','投':'とう','限':'かぎ',
+'講':'こう','結':'けつ','果':'か','管':'かん','能':'のう','力':'りょく','差':'さ',
+'現':'げん','状':'じょう','彼':'かの','女':'じょ','何':'なに',
+'静':'しず','積':'つ','重':'かさ','諦':'あきら','似':'に','消':'き',
+'希':'き','望':'ぼう','油':'あぶら','水':'みず','混':'ま','同':'どう','居':'きょ',
+'受':'う','付':'つ','私':'わたし','行':'い','今':'いま','思':'おも',
+'難':'むずか','度':'ど','週':'しゅう','末':'まつ','入':'い','街':'まち','全':'ぜん',
+'体':'たい','季':'き','節':'せつ','好':'す','音':'おと','何':'なに','代':'か',
+'朝':'あさ','激':'はげ','道':'みち','足':'あし','元':'もと','濡':'ぬ','顔':'かお',
+'上':'あ','紫':'むらさき','陽':'さき','花':'はな','打':'う','鮮':'あざ','咲':'さ',
+'目':'め','増':'ま','昔':'むかし','学':'がく','生':'せい','代':'だい','同':'おな',
+'図':'と','書':'しょ','館':'かん','出':'で','冊':'さつ','小':'こ','説':'せつ',
+'仕':'し','原':'げん','点':'てん','偶':'ぐう','然':'ぜん','生':'せい','分':'ぶ',
+'岐':'き','恨':'うら','三':'さん','通':'かよ','始':'はじ','豆':'まめ','挽':'ひ',
+'湯':'ゆ','注':'そそ','抽':'ちゅう','動':'どう','作':'さく','不':'ふ','思':'し',
+'議':'ぎ','心':'こころ','秘':'ひ','訣':'けつ','尋':'たず','短':'みじか','確':'たし',
+'哲':'てつ','電':'でん','子':'し','普':'ふ','及':'きゅう','紙':'かみ','機':'き',
+'会':'かい','減':'へ','声':'こえ','耳':'みみ','確':'たし','利':'り','事':'じ',
+'実':'じつ','触':'ふ','匂':'にお','棚':'たな','並':'なら','背':'せ','表':'ひょう',
+'風':'ふう','景':'けい','形':'かたち','作':'つく','使':'つか','資':'し','料':'りょう',
+'専':'せん','門':'もん','単':'たん','懐':'なつ','趣':'しゅ','味':'み','目':'もく',
+'的':'てき','最':'さい','適':'てき','媒':'ばい','異':'こと','当':'あ','前':'まえ',
+'過':'す','姿':'し','勢':'せい',
+};
+
+const KATAKANA_DICT={
+'ヴェール':'voile(fr)','コーヒー':'koffie','デジタル':'digital',
+'メリット':'merit','エッセイ':'essay','マスター':'master',
+};
+
+// Grammar hints per paragraph
+const GRAMMAR_HINTS = [
+ ['ことがある','N2','有时会…','动词形+ことがある。表示偶尔发生或曾经经历。'],
+ ['のだ','N2','解释/归结语气','说明原因或本质的强调句式。口语常为「んだ」。'],
+ ['てくる','N2','逐渐…起来','由远及近的变化过程。'],
+ ['わけではない','N2','并非…/并不是…','部分否定。常与「必ずしも」搭配。'],
+ ['一方で','N2','另一方面/与此同时','对比或并列两个事项。'],
+ ['について','N2','关于…/就…','表示话题或对象范围。'],
+ ['に伴って','N2','伴随…/随着…','与前一变化同步发生的后一变化。'],
+ ['に過ぎない','N2','只不过是…','表示程度轻微，不足为道。'],
+ ['かのように','N2','仿佛…一样','比况表达。强调"虽非事实但看起来如此"。'],
+ ['つつある','N2','正在…（书面）','书面语进行态。'],
+ ['において','N2','在…方面/在…上','场所/时间/领域标记。较「で」更正式。'],
+];
+
+// ============================================================================
+// HELPERS
+// ============================================================================
+function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML}
+function hasKanji(s){return /[一-鿿]/.test(s)}
+
+function buildRubyPerChar(text){
+  let r='';
+  for(const ch of text){
+    const y=KANJI_YOMI[ch];
+    if(y) r+=`<ruby>${esc(ch)}<rt>${esc(y)}</rt></ruby>`;
+    else r+=esc(ch);
+  }
+  return r;
+}
+
+function buildSegHTML(text, grammarOn, hardOn, rubyOn){
+  if(!rubyOn) return esc(text);
+
+  // Find katakana words
+  const km=[];
+  for(const[k,o] of Object.entries(KATAKANA_DICT)){
+    let i=0;
+    while(i<text.length){const p=text.indexOf(k,i);if(p===-1)break;km.push({w:k,o,s:p,e:p+k.length});i=p+1}
+  }
+  km.sort((a,b)=>a.s-b.s);
+
+  // Find grammar spans
+  const gm=[];
+  if(grammarOn){
+    for(const h of GRAMMAR_HINTS){
+      const pat=h[0];let i=0;
+      while(i<text.length){const p=text.indexOf(pat,i);if(p===-1)break;if(!gm.some(m=>p<m.e&&p+pat.length>m.s))gm.push({s:p,e:p+pat.length,data:h});i=p+1}
+    }
+  }
+  gm.sort((a,b)=>a.s-b.s);
+
+  // Merge all spans
+  const spans=[...km.map(m=>({...m,type:'kata'})),...gm.map(m=>({...m,type:'grammar'}))];
+  spans.sort((a,b)=>a.s-b.s);
+  // Remove overlapping (kata takes priority)
+  const clean=[];
+  for(const s of spans){if(!clean.some(c=>s.s<c.e&&s.e>c.s))clean.push(s)}
+  clean.sort((a,b)=>a.s-b.s);
+
+  if(!clean.length) return buildRubyPerChar(text);
+
+  let r='',c=0;
+  for(const s of clean){
+    if(s.s>c) r+=buildRubyPerChar(text.slice(c,s.s));
+    const w=text.slice(s.s,s.e);
+    if(s.type==='kata'){
+      r+=`<span style="display:inline-block;text-align:center;line-height:1"><span style="display:block;font-size:0.5em;color:#a09078;font-style:italic;line-height:1.2;pointer-events:none">${esc(s.o)}</span>${esc(w)}</span>`;
+    }else if(s.type==='grammar'){
+      const hint=s.data;
+      r+=`<span class="grammar-hl ${hint[1].toLowerCase()}" title="${esc(hint[2]+'：'+hint[3])}">${buildRubyPerChar(w)}</span>`;
+    }
+    c=s.e;
+  }
+  if(c<text.length) r+=buildRubyPerChar(text.slice(c));
+  return r;
+}
+
+// ============================================================================
+// STATE
+// ============================================================================
+let enhanceMode=false;
+let enhancedParas=new Set();
+let panelSettings={
+  granularity:1, viewMode:'plugin', transMode:'paraphrase',
+  showRuby:true, showHard:true, showGrammar:true,
+};
+
+// ============================================================================
+// ENHANCE / RESTORE
+// ============================================================================
+function enhanceElement(el){
+  if(enhancedParas.has(el)) return;
+
+  const orig=el.textContent.trim();
+  if(!orig) return;
+  el._originalHTML=el.innerHTML;
+  el._originalText=orig;
+  el.classList.add('enhanced');
+
+  const sentences=orig.split(/(?<=[。！？])/).filter(s=>s.trim());
+  if(!sentences.length) sentences.push(orig);
+
+  let html='';
+  for(const sent of sentences){
+    const trimmed=sent.trim();
+    if(!trimmed) continue;
+    const segHTML=buildSegHTML(trimmed, panelSettings.showGrammar, panelSettings.showHard, panelSettings.showRuby);
+    html+=`<div style="margin-bottom:4px">${segHTML}</div>`;
+
+    if(panelSettings.transMode==='literal'||panelSettings.transMode==='all'){
+      html+=`<div class="lit-row">${esc(trimmed)}</div>`;
+    }
+  }
+
+  if(panelSettings.transMode==='paraphrase'||panelSettings.transMode==='all'||panelSettings.transMode==='sentence'){
+    const fakePara=getFakeParaphrase(orig);
+    if(fakePara) html+=`<div class="lit-row" style="margin-top:6px;padding-left:4px;border-left:2px solid #c5d5be">${esc(fakePara)}</div>`;
+  }
+
+  el.innerHTML=html;
+  enhancedParas.add(el);
+}
+
+function enhanceArticle(article){
+  const paras=article.querySelectorAll('p');
+  if(!paras.length) return;
+  for(const p of paras) enhanceElement(p);
+}
+
+function restoreElement(el){
+  if(!enhancedParas.has(el)) return;
+  if(el._originalHTML!==undefined) el.innerHTML=el._originalHTML;
+  el.classList.remove('enhanced');
+  enhancedParas.delete(el);
+}
+
+function restoreAll(){
+  for(const el of enhancedParas){restoreElement(el)}
+  enhancedParas.clear();
+  hidePanel();
+}
+
+// ============================================================================
+// FAKE PARAPHRASE MAP (simple lookup for demo)
+// ============================================================================
+const PARA_MAP={
+'東京は先週末に梅雨入りした。':'东京上周末进入了梅雨季。',
+'毎年この時期になると、空気が重くなり、街全体がしっとりとしたヴェールに包まれる。':'每年一到这个时节，空气就变得沉重，整座城市被一层湿润的薄纱笼罩。',
+'私はどちらかと言えばこの季節が好きだ。':'我算是比较喜欢这个季节的。',
+'雨音を聞きながら本を読む時間は、何ものにも代えがたい。':'听着雨声读书的时光，是任何东西都无法替代的。',
+'今朝は特に激しい雨だった。':'今早的雨格外大。',
+'駅までの道すがら、傘を差していても足元が濡れてしまう。':'去车站的路上，即便打着伞脚也会湿。',
+'しかし、ふと顔を上げると、紫陽花が雨に打たれながらも鮮やかに咲いているのが目に入った。':'然而不经意抬头时，看到紫阳花在雨中仍鲜艳地绽放着。',
+'あの花は、雨が降れば降るほど美しさを増すように思える。':'那些花，仿佛雨下得越大就越美丽。',
+};
+
+function getFakeParaphrase(text){
+  // Try exact match first
+  for(const[k,v] of Object.entries(PARA_MAP)){
+    if(text.includes(k)) return v;
+  }
+  // Fallback: return a generic paraphrase
+  if(text.length>40) return '（意訳：日本語の自然な中国語訳がここに表示されます）';
+  return null;
+}
+
+// ============================================================================
+// PANEL
+// ============================================================================
+function showPanel(){document.getElementById('enhancePanel').classList.add('show')}
+function hidePanel(){document.getElementById('enhancePanel').classList.remove('show')}
+
+function updateAllEnhanced(){
+  const els=[...enhancedParas];
+  for(const el of els){
+    restoreElement(el);
+    enhanceElement(el);
+  }
+}
+
+// ============================================================================
+// CTRL+ALT MODE
+// ============================================================================
+const MODE_INDICATOR=document.getElementById('modeIndicator');
+let ctrlDown=false, altDown=false;
+
+function updateModeState(){
+  const wasMode=enhanceMode;
+  enhanceMode=ctrlDown && altDown;
+  if(enhanceMode&&!wasMode){document.body.classList.add('enhance-mode');MODE_INDICATOR.classList.add('show');MODE_INDICATOR.textContent='🔍 点击任意文字块 — 标题/段落/全文 皆可增强'}
+  if(!enhanceMode&&wasMode){document.body.classList.remove('enhance-mode');MODE_INDICATOR.classList.remove('show')}
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Control'){ctrlDown=true;updateModeState()}
+  if(e.key==='Alt'){altDown=true;updateModeState()}
+});
+document.addEventListener('keyup',e=>{
+  if(e.key==='Control'){ctrlDown=false;updateModeState()}
+  if(e.key==='Alt'){altDown=false;updateModeState()}
+});
+
+// Click on any text block in enhance mode — scope-aware
+document.addEventListener('click',e=>{
+  if(!enhanceMode) return;
+
+  // Priority: p > h2.article-title > article > .blog-title > .blog-subtitle
+  const p=e.target.closest('p');
+  const h2=e.target.closest('h2.article-title, h2');
+  const article=e.target.closest('article.blog-article');
+  const blogTitle=e.target.closest('.blog-title');
+  const blogSubtitle=e.target.closest('.blog-subtitle');
+  const nav=e.target.closest('.blog-nav');
+
+  // Don't enhance nav or links
+  if(e.target.closest('a, button, .blog-nav, .panel-btn, .toggle-switch')) return;
+
+  e.preventDefault();
+  e.stopPropagation();
+
+  // Determine target scope
+  let targets=[];
+
+  if(p){
+    // Clicked a specific paragraph → enhance just that one
+    targets=[p];
+  }else if(h2){
+    // Clicked a title → enhance the title itself
+    targets=[h2];
+  }else if(article){
+    // Clicked article container → enhance all paragraphs within
+    targets=[...article.querySelectorAll('p')];
+  }else if(blogTitle){
+    targets=[blogTitle];
+  }else if(blogSubtitle){
+    targets=[blogSubtitle];
+  }
+
+  if(!targets.length) return;
+
+  // Toggle: if first target already enhanced, restore all instead
+  if(enhancedParas.has(targets[0])){
+    for(const t of targets) restoreElement(t);
+    if(enhancedParas.size===0) hidePanel();
+    ctrlDown=false;altDown=false;updateModeState();
+    return;
+  }
+
+  // Enhance
+  for(const t of targets) enhanceElement(t);
+  showPanel();
+  ctrlDown=false;altDown=false;updateModeState();
+});
+
+// ============================================================================
+// PANEL CONTROLS
+// ============================================================================
+document.getElementById('granularitySlider').addEventListener('input',function(){
+  panelSettings.granularity=parseInt(this.value);
+  updateAllEnhanced();
+});
+
+document.querySelectorAll('#viewModeBtns .panel-btn').forEach(b=>{
+  b.addEventListener('click',function(){
+    this.parentElement.querySelectorAll('.panel-btn').forEach(x=>x.classList.remove('active'));
+    this.classList.add('active');
+    panelSettings.viewMode=this.dataset.mode;
+  });
+});
+
+document.querySelectorAll('#transModeBtns .panel-btn').forEach(b=>{
+  b.addEventListener('click',function(){
+    this.parentElement.querySelectorAll('.panel-btn').forEach(x=>x.classList.remove('active'));
+    this.classList.add('active');
+    panelSettings.transMode=this.dataset.mode;
+    updateAllEnhanced();
+  });
+});
+
+document.getElementById('toggleRuby').addEventListener('change',function(){
+  panelSettings.showRuby=this.checked;
+  updateAllEnhanced();
+});
+document.getElementById('toggleHard').addEventListener('change',function(){
+  panelSettings.showHard=this.checked;
+  updateAllEnhanced();
+});
+document.getElementById('toggleGrammar').addEventListener('change',function(){
+  panelSettings.showGrammar=this.checked;
+  updateAllEnhanced();
+});
+
+document.getElementById('closeEnhance').addEventListener('click',restoreAll);
+
+// ============================================================================
+// INIT
+// ============================================================================
+// Show indicator briefly on load
+setTimeout(()=>{MODE_INDICATOR.classList.add('show');MODE_INDICATOR.textContent='Ctrl+Alt 長押し → 标题/段落/全文 哪里不会点哪里'},800);
+setTimeout(()=>{if(!enhanceMode)MODE_INDICATOR.classList.remove('show')},6000);
+</script>
+
+</body>
+</html>

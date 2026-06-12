@@ -1,0 +1,133 @@
+/* ====== 読解ブースト Edge Extension — Injected Styles ====== */
+
+/* ── Ctrl+Alt enhance mode ── */
+body.rb-enhance-mode { cursor: cell; }
+body.rb-enhance-mode p,
+body.rb-enhance-mode h1, body.rb-enhance-mode h2, body.rb-enhance-mode h3,
+body.rb-enhance-mode h4, body.rb-enhance-mode h5, body.rb-enhance-mode h6,
+body.rb-enhance-mode li, body.rb-enhance-mode td, body.rb-enhance-mode th,
+body.rb-enhance-mode blockquote, body.rb-enhance-mode dd, body.rb-enhance-mode dt {
+  cursor: pointer; transition: background 0.1s, outline 0.1s; border-radius: 3px;
+}
+body.rb-enhance-mode p:hover,
+body.rb-enhance-mode h1:hover, body.rb-enhance-mode h2:hover, body.rb-enhance-mode h3:hover,
+body.rb-enhance-mode li:hover, body.rb-enhance-mode blockquote:hover {
+  background: #fefdf7 !important; outline: 2px dashed #4a6741 !important; outline-offset: 3px;
+}
+
+/* ── Enhanced block ── */
+[data-rb-enhanced] {
+  background: #fdfcf7 !important;
+  border-radius: 6px !important;
+  padding: 10px 14px !important;
+  border: 1px solid #e0dcd5 !important;
+  position: relative !important;
+}
+.rb-block-label {
+  font-size: 10px !important; font-weight: 600 !important;
+  color: #4a6741 !important; margin-bottom: 6px !important;
+  font-family: system-ui, -apple-system, sans-serif !important;
+}
+.rb-enhanced-content {
+  font-family: 'Yu Mincho', 'Hiragino Mincho ProN', 'MS Mincho', 'Noto Serif JP', serif !important;
+  font-size: 16px !important; color: #2c2a27 !important; line-height: 1.85 !important;
+}
+
+/* ── Japanese line ── */
+.rb-ja-line { margin-bottom: 0; }
+
+/* ── Ruby ── */
+.rb-ja-line ruby, .rb-enhanced-content ruby { ruby-align: center; }
+.rb-ja-line rt, .rb-enhanced-content rt {
+  font-size: 0.5em !important; color: #9c9790 !important;
+  font-family: 'Yu Gothic', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif !important;
+  pointer-events: none !important;
+}
+
+/* ── Indent marker ── */
+.rb-indent {
+  color: #c5d5be !important; font-size: 0.85em !important;
+  margin-right: 0.3em !important; user-select: none !important; pointer-events: none !important;
+}
+
+/* ── Katakana annotation ── */
+.rb-kata { display: inline-block; text-align: center; line-height: 1; }
+.rb-kata-origin {
+  display: block; font-size: 0.5em; color: #a09078;
+  font-style: italic; line-height: 1.2; pointer-events: none;
+}
+
+/* ── Literal translation line ── */
+.rb-lit-line {
+  font-family: 'Noto Serif SC', 'STSong', 'SimSun', serif !important;
+  font-size: 13px !important; color: #5f5a53 !important;
+  line-height: 1.6 !important; margin-bottom: 2px !important;
+}
+.rb-lit-sep { opacity: 0.4; }
+
+/* ── Paraphrase ── */
+.rb-para {
+  font-family: 'Noto Serif SC', 'STSong', 'SimSun', serif !important;
+  font-size: 13px !important; color: #5f5a53 !important;
+  line-height: 1.55 !important; margin-top: 4px !important;
+  padding-left: 6px !important; border-left: 2px solid #c5d5be !important;
+}
+
+/* ── Grammar highlight ── */
+.rb-grammar {
+  text-decoration: underline !important; text-decoration-style: dotted !important;
+  text-underline-offset: 3px !important; cursor: help !important;
+}
+.rb-grammar.n2 { text-decoration-color: #6b8da8 !important; }
+.rb-grammar.n1 { text-decoration-color: #c08850 !important; }
+
+/* ── Floating panel ── */
+.rb-panel {
+  position: fixed; bottom: 24px; right: 24px;
+  width: 340px; max-height: 60vh;
+  background: #fff; border-radius: 14px;
+  box-shadow: 0 6px 32px rgba(0,0,0,0.16);
+  z-index: 2147483647;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  overflow: hidden; display: flex; flex-direction: column;
+  transform: translateY(120%); opacity: 0; pointer-events: none;
+  transition: transform 0.3s cubic-bezier(0.22,0.61,0.36,1), opacity 0.25s ease;
+}
+.rb-panel.rb-panel-show { transform: translateY(0); opacity: 1; pointer-events: auto; }
+
+.rb-panel-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; border-bottom: 1px solid #f0eeec; background: #fcfcfb; flex-shrink: 0;
+}
+.rb-panel-title { font-size: 14px; font-weight: 600; color: #2c2a27; }
+.rb-panel-close {
+  width: 26px; height: 26px; border-radius: 50%; border: none;
+  background: transparent; cursor: pointer; font-size: 14px; color: #9c9790; line-height: 26px; text-align: center;
+}
+.rb-panel-close:hover { background: #f0eeec; color: #2c2a27; }
+.rb-panel-body { flex: 1; overflow-y: auto; padding: 14px 16px; font-size: 12px; color: #6b6762; }
+.rb-controls { border-top: 1px solid #f0eeec; padding: 10px 16px; flex-shrink: 0; }
+.rb-control-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.rb-control-row:last-child { margin-bottom: 0; }
+.rb-control-label { font-size: 12px; color: #6b6762; }
+.rb-slider {
+  width: 100px; -webkit-appearance: none; height: 3px;
+  background: #e5e3e0; border-radius: 2px; outline: none;
+}
+.rb-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 12px; height: 12px;
+  border-radius: 50%; background: #4a6741; cursor: pointer;
+  border: 2px solid #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+}
+.rb-slider-labels { display: flex; justify-content: space-between; font-size: 9px; color: #b8b3ab; margin-top: 1px; }
+.rb-toggle { position: relative; width: 34px; height: 18px; flex-shrink: 0; }
+.rb-toggle input { opacity: 0; width: 0; height: 0; }
+.rb-toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #e5e3e0; border-radius: 9px; transition: 0.15s; }
+.rb-toggle-slider::before { content: ''; position: absolute; width: 14px; height: 14px; left: 2px; bottom: 2px; background: #fff; border-radius: 50%; transition: 0.15s; }
+.rb-toggle input:checked + .rb-toggle-slider { background: #4a6741; }
+.rb-toggle input:checked + .rb-toggle-slider::before { transform: translateX(16px); }
+
+/* ── Responsive ── */
+@media (max-width: 600px) {
+  .rb-panel { width: calc(100vw - 16px); right: 8px; bottom: 8px; }
+}
